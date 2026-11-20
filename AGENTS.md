@@ -177,7 +177,7 @@ darwin-rebuild build --flake /private/etc/nix-darwin
 - **Development-Focused**: Rich tooling for software engineering
 
 ## Switchable apps (nix or Homebrew)
-GUI apps with a nixpkgs package and a Homebrew cask (spotify, brave, dbeaver, raycast, slack, telegram-desktop, thunderbird, utm) can be installed from either. Each folder holds `app.nix` (name, package, cask, default), `default.nix` (home-manager half) and `darwin.nix` (adds the cask), all built by `modules/lib/mk-switchable-app.nix`. Switch per host in `hosts/<HOSTNAME>/default.nix`:
+GUI apps with a nixpkgs package and a Homebrew cask (spotify, brave, dbeaver, raycast, sioyek, slack, telegram-desktop, thunderbird, utm) can be installed from either. Each folder holds `app.nix` (name, package, cask, default), `default.nix` (home-manager half) and `darwin.nix` (adds the cask), all built by `modules/lib/mk-switchable-app.nix`. Switch per host in `hosts/<HOSTNAME>/default.nix`:
 ```nix
 apps.spotify.source = "nix";   # or "homebrew"
 ```

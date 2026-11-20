@@ -53,6 +53,7 @@
   home.packages = with pkgs; [
     btop
     pavucontrol
+    sioyek
     telegram-desktop
   ];
 
