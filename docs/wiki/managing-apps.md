@@ -32,6 +32,8 @@ apps.spotify.source = "nix";   # or "homebrew"
 
 To add one: copy an existing folder, edit `app.nix`, import `darwin.nix` in `hosts/common/default.nix` and `default.nix` in `home/darwin/default.nix`, `git add` the folder, then `drb`.
 
+`apps.<name>` only exists on nix-darwin, so the switchable half installs nothing elsewhere: on callisto the same GUI apps come straight from `home/linux/default.nix` (`sioyek`, `telegram-desktop`, …), and an app with no nixpkgs package can add its own Linux half (Spotifast, below).
+
 ## 3. Casks from a third-party tap
 
 When the app is only published through its author's tap, declare the tap and the fully qualified cask together in one module, so removing the module removes both:
@@ -56,6 +58,8 @@ nix eval .#darwinConfigurations.$(scutil --get LocalHostName).config.homebrew.ca
 ```
 
 > Some upstream repos also ship a `flake.nix` with Darwin packages (Spotifast does). Using it as a flake input builds the app from source on every update and skips the signed `.app` from the cask, so the cask is the default choice here.
+
+On Linux there is no cask, so `modules/spotifast/default.nix` builds that same flake input (`doCheck = false` halves the compile; it is not in the NixOS cache) and `home/linux` imports it.
 
 ### Spotifast notes
 

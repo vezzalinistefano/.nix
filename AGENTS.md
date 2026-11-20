@@ -115,7 +115,7 @@ echo "use flake" > .envrc && direnv allow
 - Custom base16 schemes in `modules/stylix/schemes/`: SVAAA-Dark (default everywhere) and
   SVAAA-Light (callisto, via the `light` specialisation). Every text pair the desktop uses
   is WCAG AAA (7:1); `scripts/check-aaa-contrast.py` verifies it and `checks.contrast` gates CI
-- See `docs/wiki/theming.md` for the palettes, checks and the light/dark switch
+- See `docs/wiki/theming.md` for the palettes, checks, the light/dark switch and the wallpaper rotation
 - Font stack:
   - Monospace: Hack Nerd Font
   - Sans-serif: IBM Plex Sans Arabic

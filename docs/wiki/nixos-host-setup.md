@@ -13,6 +13,8 @@ callisto is a ThinkPad T480 (`x86_64-linux`) running NixOS with Hyprland. It is 
 | Hardware scan | `hosts/callisto/hardware-configuration.nix` (generated at install) |
 | User configuration shared with the Macs | `home/common/` |
 | Linux desktop user configuration | `home/linux/`, `modules/hyprland`, `modules/waybar`, `modules/vicinae`, `modules/mako`, `modules/hyprlock` |
+| Light theme specialisation | `hosts/callisto/theme.nix` (see [theming.md](theming.md)) |
+| Wallpaper rotation | `modules/awww` (see [theming.md](theming.md#wallpapers)) |
 
 `flake.nix` builds it through `mkNixosHost` (user `sv`). The work tooling in `home/work` and the macOS parts in `home/darwin` are not imported.
 
@@ -180,6 +182,22 @@ sudo restic snapshots                       # or: -t <snapshot> to pick an older
 
 Keys stay outside the machine on purpose: the app key and the passphrase belong in the
 password manager, and `~/.gnupg` plus `~/.config/sops/age/keys.txt` are exported there too.
+
+### API keys for opencode
+
+`modules/opencode` decrypts its keys through sops and exports them only into the `opencode`
+process, so no key sits in the environment of a normal shell. `hosts/callisto/default.nix`
+declares three, owned by `sv`:
+
+| Secret | Provider |
+| --- | --- |
+| `deepseek-api-key` | DeepSeek |
+| `venice-api-key` | Venice AI |
+| `openrouter-api-key` | OpenRouter |
+
+Set one from the Mac with `scripts/set-secret.sh callisto openrouter-api-key`, then commit and
+`nrs callisto`. A key that was never set is simply absent and opencode starts without that
+provider; pick the model inside it with `/models`.
 
 ## 5. Manual steps after the install
 

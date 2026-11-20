@@ -6,7 +6,8 @@ declared, sharing one home-manager configuration through a small set of per-plat
 layers.
 
 `AGENTS.md` describes the layout and the conventions in detail; `docs/wiki/` holds the
-runbooks (new host, NixOS host, apps, GPG). Read those before changing a host.
+runbooks (new host, NixOS hosts, jupiter, apps, GPG, theming and wallpapers, herdr). Read
+those before changing a host.
 
 ## Rebuilding
 
@@ -29,7 +30,7 @@ nrs jupiter
 the laptop. Run the checks before pushing:
 
 ```bash
-nix flake check     # formatting, scripts, flake structure
+nix flake check     # formatting, scripts, contrast
 nix fmt             # format
 ```
 

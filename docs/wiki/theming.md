@@ -1,7 +1,7 @@
 # Theming (WCAG AAA dark + light)
 
-**ABOUTME:** The two base16 schemes behind stylix, the contrast guarantee, and how to switch
-the desktop between dark and light on callisto.
+**ABOUTME:** The two base16 schemes behind stylix, the contrast guarantee, how to switch
+the desktop between dark and light on callisto, and how wallpapers are picked and rotated.
 
 ## The schemes
 
@@ -34,8 +34,10 @@ intentionally not used as text anywhere.
 Check it locally (also runs in CI as `checks.contrast`):
 
 ```bash
-python3 scripts/check-aaa-contrast.py        # both schemes in modules/stylix/schemes/
-nix build .#checks.x86_64-linux.contrast     # the same, as a flake check
+python3 scripts/check-aaa-contrast.py                     # both schemes
+python3 scripts/check-aaa-contrast.py path/to/scheme.yaml # one scheme
+nix flake check                                           # format, scripts and contrast
+nix build .#checks.aarch64-darwin.contrast                # just the contrast check; x86_64-linux on the NixOS hosts
 ```
 
 The check fails below 7.0, so change a palette value until it passes. When adding waybar CSS,
@@ -61,12 +63,36 @@ sudo /run/current-system/bin/switch-to-configuration switch                     
 dconf's `color-scheme` follows `stylix.polarity`, so GTK apps and websites flip too. The Macs
 have no specialisation mechanism: they stay on SVAAA-Dark.
 
-Wallpapers are rotated at random from `~/Pictures/Wallpapers`; keep a light-friendly image in
-there if the light variant looks wrong against dark art.
+Wallpapers are independent of the scheme; see [Wallpapers](#wallpapers) for the rotation and
+the contrast caveat.
+
+## Wallpapers
+
+`modules/awww` keeps the background in `~/Pictures/Wallpapers` and rotates it every five
+minutes (timer `wallpaper-rotate`, plus a random pick when the daemon starts). The folder is
+created empty by home-manager: drop any 16:9 image (`jpg`, `jpeg`, `png`, `webp`, `gif`) in and
+it joins the rotation. The last pick
+is remembered in `${XDG_CACHE_HOME:-~/.cache}/wallpaper`, so a rotation moves on instead of
+repeating the same image.
+
+| Command | What it does |
+| --- | --- |
+| `wallpaper-next` | pick another image now (never the current one) and remember it |
+| `wallpaper-apply` | put the remembered image back on every output |
+| `wallpaper-fetch "<terms>" [n]` | download `n` (default 8) 16:9 SFW anime images of at least 1920x1080 from Wallhaven into the folder |
+
+The daemon only paints the outputs that exist when an image arrives, so a monitor connected
+later would stay black until the next rotation. The `wallpaper-watch` unit (part of
+`graphical-session.target`) follows Hyprland's `.socket2.sock` and re-applies the remembered
+image on `monitoradded`.
+
+Keep at least one light-ish image in the folder: the 7:1 guarantee covers solid colours, not
+text drawn over art, and the light variant looks wrong against dark art.
 
 ## Waybar icons
 
 The bar uses Material Design glyphs from Hack Nerd Font (resolved from Nerd Fonts'
 `glyphnames.json`, cmap-verified): wi-fi/ethernet/offline, volume/muted, brightness, battery,
 charging, and play/pause for the MPRIS module. The glyph characters live in the `format`
-strings in `modules/waybar/default.nix`.
+strings in `modules/waybar/default.nix`. The muted volume icon uses `base04`: the dimmer
+`base03` cannot reach 7:1 on the pills.
