@@ -131,7 +131,7 @@ gpg --export --armor KEYID            # prints it; paste it where needed
 This repo already sets it up, so every commit and tag is signed:
 
 - `modules/git/default.nix` holds the personal identity and key (used on callisto).
-- `modules/git/work.nix` (work Macs) makes the work identity and key the default, and switches back to the personal one inside `~/Projects/personal/` and `~/.nix/`.
+- `modules/git/work.nix` (work Macs) makes the work identity and key the default, and switches back to the personal one inside the personal ghq owners (`~/projects/github.com/vezzalinistefano/`, `~/projects/gitlab.com/s.vezzalini/`), `~/projects/personal/` and `~/.nix/`.
 
 To change a key, replace its fingerprint in those two files. Without Nix the same thing is:
 
