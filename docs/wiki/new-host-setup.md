@@ -157,7 +157,7 @@ Things nix cannot do for you:
 - **GPG**: import or generate your key (`gpg --import` / `gpg --full-generate-key`). Signing and sops/age secrets need it.
 - **age / sops**: copy your age key to the new Mac (for example `~/.config/sops/age/keys.txt`) from a safe channel. No secrets are stored in the repo.
 - **GUI apps**: log in to Slack, Spotify, Obsidian, Brave, Telegram and so on. Raycast and Ghostty settings are managed by their modules where configured.
-- **Cloud CLIs**: `gcloud auth login`, `glab auth login`, `kubectl` contexts.
+- **Cloud CLIs**: `gcloud auth login`, `glab auth login`, `gh auth login`, `kubectl` contexts.
 - **Spotlight/Launchpad**: apps installed through home-manager end up under `~/Applications/Home Manager Apps` or `/Applications/Nix Apps`. Raycast indexes them, Spotlight may need a moment.
 
 ## 8. Verify

@@ -22,6 +22,7 @@
     ../../modules/fira-code-nerd-font
     ../../modules/fzf
     ../../modules/ghostty
+    ../../modules/gh
     ../../modules/ghq
     ../../modules/git
     ../../modules/go

@@ -65,7 +65,7 @@ Core packages installed:
 - **Cloud/DevOps:** google-cloud-sdk, kubectl, helm, terraform (tenv), ansible
 - **Security:** sops, age, gpg
 - **Productivity:** slack, spotify, raycast, obsidian
-- **Terminal:** claude-code, ast-grep, fzf, lazygit, ripgrep
+- **Terminal:** claude-code, ast-grep, fzf, gh, lazygit, ripgrep
 
 ## Module System
 
