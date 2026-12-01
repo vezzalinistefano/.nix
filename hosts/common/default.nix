@@ -5,6 +5,7 @@
 }:
 {
   imports = [
+    ./auto-upgrade.nix
     ./homebrew.nix
     ../../modules/skhd
     ../../modules/openssh
