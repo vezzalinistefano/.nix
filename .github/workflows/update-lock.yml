@@ -1,3 +1,5 @@
+# Needs the FLAKE_LOCK_TOKEN secret: a fine-grained PAT on this repo with Contents and
+# Pull requests read/write.
 # Opens a PR with a refreshed flake.lock weekly, so input bumps go through CI instead of
 # an ad-hoc `nix flake update` on a laptop. Merge it like any other change.
 name: Update flake.lock
@@ -19,5 +21,8 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: DeterminateSystems/update-flake-lock@v29
         with:
+          # A PAT, not GITHUB_TOKEN: the repo blocks Actions from opening PRs, and a PR
+          # opened with GITHUB_TOKEN would not trigger CI on itself.
+          token: ${{ secrets.FLAKE_LOCK_TOKEN }}
           pr-title: "chore: update flake.lock"
           pr-labels: dependencies
