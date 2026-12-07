@@ -16,6 +16,8 @@ _: {
       # Applications that benefit from Homebrew's installation/update mechanism
       # Per-device scroll direction (not in nixpkgs); configured in modules/linearmouse
       "linearmouse"
+      # Claude Desktop: not in nixpkgs, and the cask self-updates (auto_updates true)
+      "claude"
     ];
     taps = [
       # Add custom taps if needed in future
