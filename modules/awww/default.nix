@@ -9,12 +9,43 @@ let
   # copyrighted art, not configuration. Drop any 16:9 image in here (stills or gifs).
   dir = "${config.home.homeDirectory}/Pictures/Wallpapers";
 
+  # Put the image the cache remembers back on every output. awww does not repaint
+  # outputs that appear after an image was sent (its README says so), so this is
+  # also what the hotplug watcher below runs.
+  apply = pkgs.writeShellApplication {
+    name = "wallpaper-apply";
+    runtimeInputs = [
+      pkgs.awww
+      pkgs.coreutils
+    ];
+    text = ''
+      cache="''${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
+      pick=$(cat "$cache" 2>/dev/null || true)
+      if [ -z "$pick" ] || [ ! -f "$pick" ]; then
+        echo "wallpaper-apply: nothing remembered in $cache" >&2
+        exit 1
+      fi
+
+      # Right after login the daemon has the socket but no output yet: wait for it
+      for _ in $(seq 20); do
+        awww query >/dev/null 2>&1 && break
+        sleep 0.25
+      done
+
+      awww img "$pick" \
+        --transition-type grow \
+        --transition-pos 0.5,1.0 \
+        --transition-duration 1.4 \
+        --transition-fps 60
+    '';
+  };
+
   # Pick one at random, with a transition, and remember it so a re-run moves on
   next = pkgs.writeShellApplication {
     name = "wallpaper-next";
     runtimeInputs = [
-      pkgs.awww
       pkgs.coreutils
+      apply
     ];
     text = ''
       dir=${lib.escapeShellArg dir}
@@ -33,21 +64,50 @@ let
         pick="''${files[RANDOM % ''${#files[@]}]}"
       done
 
-      # Right after login the daemon has the socket but no output yet: wait for it
-      for _ in $(seq 20); do
-        awww query >/dev/null 2>&1 && break
-        sleep 0.25
-      done
-
-      awww img "$pick" \
-        --transition-type grow \
-        --transition-pos 0.5,1.0 \
-        --transition-duration 1.4 \
-        --transition-fps 60
-
       mkdir -p "$(dirname "$cache")"
       printf '%s\n' "$pick" > "$cache"
       echo "$pick"
+      exec wallpaper-apply
+    '';
+  };
+
+  # Hyprland announces hotplugged outputs on its second socket. The daemon only
+  # paints the outputs that exist when an image arrives, so a monitor connected
+  # later stays black until the next rotation: put the remembered image back.
+  watch = pkgs.writeShellApplication {
+    name = "wallpaper-watch-outputs";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.socat
+      apply
+      next
+    ];
+    text = ''
+      runtime=''${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
+
+      # Hyprland imports its signature into the user manager; fall back to the most
+      # recent socket under the runtime directory if it is not there
+      if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        sock="$runtime/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+      else
+        sock=$(find "$runtime/hypr" -mindepth 2 -maxdepth 2 -name .socket2.sock \
+          -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2-)
+      fi
+
+      if [ ! -S "$sock" ]; then
+        echo "wallpaper-watch-outputs: no Hyprland socket at ''${sock:-<none>}" >&2
+        exit 1
+      fi
+
+      socat -U - "UNIX-CONNECT:$sock" | while IFS= read -r event; do
+        case "$event" in
+          monitoradded*)
+            # Give the daemon a moment to see the new wl_output, then repaint all
+            sleep 1
+            wallpaper-apply || wallpaper-next || true
+            ;;
+        esac
+      done
     '';
   };
 
@@ -80,6 +140,44 @@ in
   # `-` so an empty folder warns instead of taking the daemon down with it.
   services.awww.enable = true;
   systemd.user.services.awww.Service.ExecStartPost = [ "-${lib.getExe next}" ];
+
+  # Repaint the wallpaper when a monitor is plugged in, instead of leaving it black
+  # until the next rotation. PartOf the session so it dies with Hyprland; the daemon
+  # is started first by awww.service, and the script waits for it anyway.
+  systemd.user.services.wallpaper-watch = {
+    Unit = {
+      Description = "Put the wallpaper on hotplugged monitors";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+    };
+    Service = {
+      ExecStart = lib.getExe watch;
+      Restart = "always";
+      RestartSec = 2;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Move on to another wallpaper every five minutes (and once five minutes
+  # after login, since the daemon already picked one at start).
+  systemd.user.services.wallpaper-rotate = {
+    Unit.Description = "Pick the next wallpaper";
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe next;
+    };
+  };
+
+  systemd.user.timers.wallpaper-rotate = {
+    Unit.Description = "Rotate the wallpaper every five minutes";
+    Timer = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "5min";
+      Unit = "wallpaper-rotate.service";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
   home.activation.awwwWallpapers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${lib.escapeShellArg dir}

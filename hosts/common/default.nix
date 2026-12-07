@@ -13,6 +13,7 @@
     ../../modules/ghostty/darwin.nix
     ../../modules/dbeaver/darwin.nix
     ../../modules/raycast/darwin.nix
+    ../../modules/signal/darwin.nix
     ../../modules/sioyek/darwin.nix
     ../../modules/slack/darwin.nix
     ../../modules/spotify/darwin.nix

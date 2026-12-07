@@ -81,8 +81,9 @@ _: {
         color: @base0B;
       }
 
+      /* base03 cannot reach 7:1 on the pills; base04 does (AAA) */
       #wireplumber.muted {
-        color: @base03;
+        color: @base04;
       }
 
       #tray {
@@ -147,8 +148,8 @@ _: {
         format = "{status_icon} {artist} - {title}";
         format-stopped = "";
         status-icons = {
-          playing = ">";
-          paused = "||";
+          playing = "󰐊";
+          paused = "󰏤";
         };
         max-length = 40;
         tooltip-format = "{player}: {album}";
@@ -163,27 +164,27 @@ _: {
         format-en = "us";
       };
       network = {
-        format-wifi = "{essid} {signalStrength}%";
-        format-ethernet = "eth";
-        format-disconnected = "offline";
+        format-wifi = "󰖩 {essid} {signalStrength}%";
+        format-ethernet = "󰈀 eth";
+        format-disconnected = "󰖪 offline";
         tooltip-format = "{ifname} {ipaddr}";
         # Click: pick a Wi-Fi network
         on-click = "ghostty -e nmtui";
       };
       wireplumber = {
-        format = "vol {volume}%";
-        format-muted = "muted";
+        format = "󰕾 vol {volume}%";
+        format-muted = "󰖁 muted";
         # Click: choose outputs and per-app volume
         on-click = "pavucontrol";
       };
       # Screen brightness, so the brightness keys show their effect
       backlight = {
-        format = "bri {percent}%";
+        format = "󰃟 bri {percent}%";
         tooltip = false;
       };
       battery = {
-        format = "bat {capacity}%";
-        format-charging = "chg {capacity}%";
+        format = "󰁹 bat {capacity}%";
+        format-charging = "󰂄 chg {capacity}%";
         states = {
           warning = 20;
           critical = 10;

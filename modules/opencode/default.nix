@@ -5,6 +5,7 @@ let
   keys = {
     DEEPSEEK_API_KEY = "/run/secrets/deepseek-api-key";
     VENICE_API_KEY = "/run/secrets/venice-api-key";
+    OPENROUTER_API_KEY = "/run/secrets/openrouter-api-key";
   };
 
   # Only opencode sees the keys: they are read when it starts, not exported in every shell
@@ -15,8 +16,8 @@ let
   );
 in
 {
-  # Terminal coding agent. Pick a model inside it with /models (DeepSeek and Venice AI appear
-  # once their keys are set with scripts/set-secret.sh)
+  # Terminal coding agent. Pick a model inside it with /models (DeepSeek, Venice AI and
+  # OpenRouter appear once their keys are set with scripts/set-secret.sh)
   home.packages = [
     (pkgs.writeShellScriptBin "opencode" ''
       ${loadKeys}

@@ -15,6 +15,7 @@
     ../../modules/fingerprint
     ./disko.nix
     ./hardware-configuration.nix
+    ./theme.nix
   ];
 
   networking.hostName = "callisto";
@@ -30,6 +31,7 @@
     # Set them with: scripts/set-secret.sh callisto <name>
     secrets."deepseek-api-key".owner = username;
     secrets."venice-api-key".owner = username;
+    secrets."openrouter-api-key".owner = username;
     # Backup credentials (services.restic.backups), readable by root only
     secrets."restic-password".sopsFile = ../../secrets/restic.yaml;
     secrets."restic-env".sopsFile = ../../secrets/restic.yaml;

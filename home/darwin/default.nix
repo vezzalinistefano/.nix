@@ -9,6 +9,7 @@
     ../../modules/pam-reattach
     ../../modules/pinentry-mac
     ../../modules/raycast
+    ../../modules/signal
     ../../modules/sioyek
     ../../modules/spotify
     ../../modules/telegram-desktop

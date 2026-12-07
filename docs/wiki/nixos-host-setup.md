@@ -12,7 +12,7 @@ callisto is a ThinkPad T480 (`x86_64-linux`) running NixOS with Hyprland. It is 
 | Disk layout (LUKS + ext4) | `hosts/callisto/disko.nix` |
 | Hardware scan | `hosts/callisto/hardware-configuration.nix` (generated at install) |
 | User configuration shared with the Macs | `home/common/` |
-| Linux desktop user configuration | `home/linux/`, `modules/hyprland`, `modules/waybar`, `modules/vicinae`, `modules/mako`, `modules/hyprlock` |
+| Linux desktop user configuration | `home/linux/`, `modules/hyprland`, `modules/waybar`, `modules/fuzzel`, `modules/mako`, `modules/hyprlock` |
 | Light theme specialisation | `hosts/callisto/theme.nix` (see [theming.md](theming.md)) |
 | Wallpaper rotation | `modules/awww` (see [theming.md](theming.md#wallpapers)) |
 
@@ -131,8 +131,8 @@ Super is the modifier (`modules/hyprland/hyprland.lua`).
 | Keys | Action |
 | --- | --- |
 | Super+Return | Ghostty on herdr (Super+Shift+Return: plain Ghostty) |
-| Super+Space | launcher (vicinae: apps, calculator, emoji, windows) |
-| Super+Shift+V | clipboard history |
+| Super+Space | launcher (fuzzel: apps, no extensions) |
+| Super+Shift+V | clipboard history (cliphist, picked in fuzzel) |
 | Super+B | LibreWolf |
 | Super+Q | close window |
 | Super+h/j/k/l | focus (with Shift: move, with Ctrl: resize) |

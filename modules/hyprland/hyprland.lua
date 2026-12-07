@@ -99,16 +99,16 @@ hl.env("HERDR_NAV_PASSTHROUGH_RE", "^(zsh|bash)$")
 -- Programs. Super+Return opens Ghostty on herdr, like Cmd+Alt+Return on the Macs (modules/skhd)
 hl.bind(mod .. " + Return",         hl.dsp.exec_cmd("ghostty -e herdr"))
 hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("ghostty"))
--- Launcher (modules/vicinae), like Cmd+Space with Raycast on the Macs
-hl.bind(mod .. " + Space",          hl.dsp.exec_cmd("vicinae toggle"))
+-- Launcher (modules/fuzzel): plain dmenu-style picker, not a Raycast clone
+hl.bind(mod .. " + Space",          hl.dsp.exec_cmd("fuzzel"))
 hl.bind(mod .. " + B",              hl.dsp.exec_cmd("librewolf"))
 -- File manager, also where udiskie's mounted drives show up
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("nautilus --no-default-window"))
 -- Another wallpaper from ~/Pictures/Wallpapers (modules/awww)
 hl.bind(mod .. " + W",              hl.dsp.exec_cmd("wallpaper-next"))
 hl.bind(mod .. " + SHIFT + Space",  hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
--- Clipboard history
-hl.bind(mod .. " + SHIFT + V",      hl.dsp.exec_cmd("vicinae vicinae://extensions/vicinae/clipboard/history"))
+-- Clipboard history (modules/fuzzel: cliphist + fuzzel as the picker)
+hl.bind(mod .. " + SHIFT + V",      hl.dsp.exec_cmd("clipboard-history"))
 hl.bind(mod .. " + Escape",         hl.dsp.exec_cmd("loginctl lock-session"))
 -- Log out. Four keys on purpose: it closes every app without asking
 hl.bind(mod .. " + CTRL + SHIFT + E", hl.dsp.exit())

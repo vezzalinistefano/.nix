@@ -1,12 +1,13 @@
 # Linux desktop user configuration (on top of ../common): Hyprland and the few
 # pieces around it, plus the GUI apps the Macs get through the switchable apps.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   imports = [
     ../../modules/awww
     ../../modules/claude-code
     ../../modules/direnv
     ../../modules/feather
+    ../../modules/fuzzel
     ../../modules/gpg-agent
     ../../modules/gpg-tui
     ../../modules/hyprland
@@ -16,8 +17,8 @@
     ../../modules/mako
     ../../modules/nautilus
     ../../modules/opencode
+    ../../modules/spotifast
     ../../modules/udiskie
-    ../../modules/vicinae
     ../../modules/vscodium
     ../../modules/waybar
   ];
@@ -32,8 +33,10 @@
     package = pkgs.adwaita-icon-theme;
     name = "Adwaita";
   };
-  # Tell apps and websites that the desktop is dark
-  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+  # Tell apps and websites whether the desktop is dark; the "light" specialisation
+  # (hosts/callisto/theme.nix) flips stylix.polarity, so follow it here
+  dconf.settings."org/gnome/desktop/interface".color-scheme =
+    if config.stylix.polarity == "light" then "prefer-light" else "prefer-dark";
 
   # Notification at 15% battery, again at 8%. -i: the removable BAT1 reports no
   # energy_full while it is empty, which otherwise aborts the daemon at start.
@@ -53,6 +56,7 @@
   home.packages = with pkgs; [
     btop
     pavucontrol
+    signal-desktop
     sioyek
     telegram-desktop
   ];

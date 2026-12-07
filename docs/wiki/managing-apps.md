@@ -8,7 +8,7 @@ For a fresh machine, start with [new-host-setup.md](new-host-setup.md).
 | Situation | Pattern | Example | Where |
 | --- | --- | --- | --- |
 | CLI tool in nixpkgs | home-manager package or module | `ripgrep`, `lazygit` | `home/common/default.nix` or `modules/<tool>/default.nix` |
-| GUI app in nixpkgs **and** as a Homebrew cask | switchable app (nix or Homebrew per host) | spotify, brave, slack, raycast, sioyek | `modules/<app>/{app,default,darwin}.nix` |
+| GUI app in nixpkgs **and** as a Homebrew cask | switchable app (nix or Homebrew per host) | spotify, brave, slack, raycast, sioyek, signal | `modules/<app>/{app,default,darwin}.nix` |
 | GUI app only as a cask in the main Homebrew tap | cask in `homebrew.nix`, config in a module if needed | `linearmouse` | `hosts/common/homebrew.nix` (+ `modules/linearmouse`) |
 | GUI app only in a **third-party tap** | small darwin module declaring tap + cask | Spotifast (`crmne/tap`) | `modules/spotifast/darwin.nix` |
 | Brew formula not in nixpkgs, or one that must link against Homebrew | `homebrew.brews` | `libpq` | `hosts/common/homebrew.nix` |

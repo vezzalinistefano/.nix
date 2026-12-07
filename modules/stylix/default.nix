@@ -1,11 +1,21 @@
-{ pkgs, inputs, ... }:
+{
+  pkgs,
+  inputs,
+  lib,
+  ...
+}:
 
 {
   imports = [ inputs.stylix.homeModules.stylix ];
   stylix.enable = true;
-  stylix.polarity = "dark";
 
-  stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/pop.yaml";
+  # SVAAA: neutral near-black/off-white base16 schemes, every text pair the
+  # desktop uses is AAA (7:1) as solid colours; the check lives in
+  # scripts/check-aaa-contrast.py. Translucency can still lower the effective
+  # contrast over bright wallpapers: terminal opacity 0.90 and the bar pill alphas.
+  # mkDefault so a host (callisto light specialisation) can override with mkForce.
+  stylix.polarity = lib.mkDefault "dark";
+  stylix.base16Scheme = lib.mkDefault "${inputs.self}/modules/stylix/schemes/svn-aaa-dark.yaml";
 
   stylix.fonts = {
     monospace = {
@@ -47,6 +57,8 @@
   # Not using a KDE or GNOME desktop
   stylix.targets.kde.enable = false;
   stylix.targets.gnome.enable = false;
-  # rofi is not used (vicinae is the launcher); its stylix module also sets a renamed option
+  # rofi is not used (fuzzel is the launcher); its stylix module also sets a renamed option
   stylix.targets.rofi.enable = false;
+  # The Raycast-style launcher is gone; fuzzel covers the same key
+  stylix.targets.vicinae.enable = false;
 }
