@@ -13,11 +13,46 @@
 {
   imports = [
     inputs.disko.nixosModules.disko
+    inputs.sops-nix.nixosModules.sops
     ./disko.nix
     ./hardware-configuration.nix
+    ../../modules/llm-chat
   ];
 
   networking.hostName = "jupiter";
+
+  # Secrets live encrypted in secrets/jupiter.yaml (who can read them: .sops.yaml).
+  # jupiter decrypts them with its SSH host key when the system is activated.
+  sops = {
+    defaultSopsFile = ../../secrets/jupiter.yaml;
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    gnupg.sshKeyPaths = [ ];
+    # API keys for opencode (modules/opencode), readable by the user only.
+    # Set them with: scripts/set-secret.sh jupiter <name>
+    secrets."deepseek-api-key".owner = username;
+    secrets."venice-api-key".owner = username;
+    secrets."openrouter-api-key".owner = username;
+  };
+
+  # Browser chat with the providers above, LAN only: http://jupiter.local:8080
+  # (modules/llm-chat, docs/wiki/jupiter-chat.md)
+  services.llm-chat = {
+    enable = true;
+    providers = [
+      {
+        url = "https://api.deepseek.com/v1";
+        keySecret = "deepseek-api-key";
+      }
+      {
+        url = "https://api.venice.ai/api/v1";
+        keySecret = "venice-api-key";
+      }
+      {
+        url = "https://openrouter.ai/api/v1";
+        keySecret = "openrouter-api-key";
+      }
+    ];
+  };
 
   # The machine boots in UEFI mode, so systemd-boot on the ESP from disko.nix.
   # (Its Windows disk has its own ESP; firmware entries survive untouched.)
@@ -73,6 +108,9 @@
       "networkmanager"
     ];
     shell = pkgs.zsh;
+    # Start the user's systemd services at boot, not at first login, and keep
+    # them after logout: the herdr server (modules/herdr-server) lives there.
+    linger = true;
     # `passwd` on the machine: the hash stays in /etc/shadow, never in the repo
     # (jupiter has no sops yet, so there is nowhere to put a hashedPasswordFile).
     # SSH stays key-only; the password is only for sudo and the physical console.

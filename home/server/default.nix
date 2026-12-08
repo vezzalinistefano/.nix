@@ -1,8 +1,18 @@
-# Headless Linux user configuration (on top of ../common): just the shared
-# tooling and the migration anchor. The desktop pieces (Hyprland and its apps)
-# live in ../linux and are not imported on servers.
+# Headless Linux user configuration (on top of ../common): the shared tooling,
+# an always-on herdr server with a coding agent, and the migration anchor. The
+# desktop pieces (Hyprland and its apps) live in ../linux and are not imported
+# on servers.
 { ... }:
 {
+  imports = [
+    # Agents run here, attached from the laptop/Macs (docs/wiki/jupiter-herdr.md)
+    ../../modules/claude-code
+    ../../modules/direnv
+    ../../modules/herdr-server
+    # API keys from sops (secrets/jupiter.yaml, hosts/jupiter: sops.secrets)
+    ../../modules/opencode
+  ];
+
   home.stateVersion = "26.05";
 
   # No graphical session, so no D-Bus session bus: the dconf activation step

@@ -170,25 +170,24 @@ New files must be `git add`ed first, as for the other hosts.
 
 Rollback: `sudo nixos-rebuild switch --rollback` on jupiter.
 
-## 5. Secrets (not set up yet)
+## 5. Secrets
 
-jupiter has no sops secrets and does not import sops-nix. That is deliberate: its
-age key is derived from the SSH host key, which only exists after the install, and
-an activation that cannot decrypt a secret fails. When the first secret is needed:
+Set up on 2026-12-08, the callisto way: jupiter's age key (derived from its SSH
+host key) is `&age_jupiter` in `.sops.yaml`, its secrets are in
+`secrets/jupiter.yaml` (readable by the personal GPG key, the shared age key and
+jupiter), and `hosts/jupiter/default.nix` imports sops-nix and decrypts them at
+activation. Today it holds the opencode/Open WebUI API keys and Open WebUI's
+session key ([jupiter-chat.md](jupiter-chat.md)).
 
-1. On the deploying machine: `ssh-keyscan jupiter.local | ssh-to-age` (the
-   `ssh-to-age` binary is in the `sops` tooling of `home/common`), then add it to
-   `.sops.yaml` as `&age_jupiter` and to a creation rule for
-   `secrets/jupiter.yaml` (the catch-all rule is enough if the secret is not
-   personal; callisto's rule is the model).
-2. Import `inputs.sops-nix.nixosModules.sops` in `hosts/jupiter/default.nix` and
-   add a `sops` block like callisto's, with
-   `age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ]`.
-3. `scripts/set-secret.sh jupiter <name>`, commit, `nrs jupiter`.
+To add a secret: `scripts/set-secret.sh jupiter <name>`, declare it in
+`sops.secrets` in `hosts/jupiter/default.nix`, commit, `nrs jupiter`.
 
-A `sv` password stored the callisto way (`hashedPasswordFile`, set with
-`scripts/set-user-password.sh jupiter sv`) only applies when the account is
-created, so on a running machine use `passwd` instead.
+If jupiter is ever reinstalled its SSH host key changes: recompute the age key
+(`ssh sv@jupiter.local cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`),
+update `&age_jupiter` and run `sops updatekeys secrets/jupiter.yaml`.
+
+A `sv` password stored the callisto way (`hashedPasswordFile`) only applies when
+the account is created, so on a running machine use `passwd` instead.
 
 ## 6. Manual steps after the install
 

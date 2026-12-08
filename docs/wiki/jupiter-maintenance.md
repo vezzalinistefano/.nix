@@ -17,6 +17,7 @@ sections below.
 | TRIM | weekly | `fstrim` | trims the NVMe |
 | Disk health | continuous | `smartd` | watches SMART on `nvme0n1` and `sda`, logs to the journal |
 | Firmware metadata | daily | `fwupd-refresh` | refreshes the LVFS metadata (installing stays manual) |
+| herdr server | always (user service, linger) | `herdr` (user) | persistent panes and agents; **not** restarted by upgrades, see [jupiter-herdr.md](jupiter-herdr.md) |
 
 `/tmp` is cleaned at every boot; systemd-boot keeps the last 10 generations.
 
@@ -45,6 +46,7 @@ or 2. It checks:
 | Firmware | updates available | | [§3](#3-monthly) |
 | Journal errors this boot | any not in the known-noise list | | `journalctl -p err -b` |
 | sshd rejected logins (7 days) | ≥ 20 | | [§5.5](#55-ssh-noise) |
+| herdr server (user service) | | not running | [jupiter-herdr.md §5](jupiter-herdr.md#5-troubleshooting) |
 
 Known noise, filtered out by the script: `dbus-broker` "Ignoring duplicate name"
 lines, and the `amdgpu` "Failed to read EEPROM table header" error at boot (the
@@ -56,6 +58,7 @@ The auto-upgrade switches userspace but not the running kernel. When the check
 says `reboot pending`, reboot at a quiet moment:
 
 ```bash
+herdr --machine jupiter agent list   # a reboot ends every herdr pane and agent
 ssh -t sv@jupiter.local sudo systemctl reboot
 # ~1 minute later
 ~/.nix/scripts/server-health.sh

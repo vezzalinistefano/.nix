@@ -8,6 +8,8 @@ keys:
   - &age_SWS000135 age1r209luhl6q7rrjn6ucg0yflm2de6j48q75nkr5kyw93z8u2kaqssxhezyz
   # callisto: derived from its SSH host key (ssh-keyscan callisto.local | ssh-to-age)
   - &age_callisto age1x23l0kddsvyfz2rrnkjk8pg0ue6nuwreyyjtt0awy4c2d8cymuwqd0t038
+  # jupiter: derived from its SSH host key (ssh jupiter.local cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age)
+  - &age_jupiter age1sj24pcuyuwgq3s32r5rpqrhspdtjhqzkswfrh7kt9phgahhpas3qmj5djz
 creation_rules:
   # callisto is a personal machine: the work GPG key cannot read its secrets
   - path_regex: secrets/callisto\.yaml$
@@ -17,6 +19,14 @@ creation_rules:
         age:
           - *age_SWS000135
           - *age_callisto
+  # jupiter is personal too (home server): same readers as callisto's file
+  - path_regex: secrets/jupiter\.yaml$
+    key_groups:
+      - pgp:
+          - *pgp_personal
+        age:
+          - *age_SWS000135
+          - *age_jupiter
   # Backup credentials: only the machines that run and edit the backup need them.
   # Add *pgp_personal here (and `sops updatekeys`) once the public key is at hand; it is
   # not on a keyserver, so it cannot be collected automatically. Rules are tried in order,

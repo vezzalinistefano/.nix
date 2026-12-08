@@ -27,10 +27,11 @@ let
       }
     else
       {
-        # NixOS: rebuild this machine from its clone and switch
-        nrs = "sudo nixos-rebuild switch --flake ${repoPath}";
+        # NixOS: rebuild this machine from its clone and switch;
+        # `nrs <host>` deploys to another NixOS host instead (nixos-deploy, below)
+        nrs = "nixos-local-or-deploy switch";
         # NixOS: build and activate without making it the boot default (a reboot undoes it)
-        nrt = "sudo nixos-rebuild test --flake ${repoPath}";
+        nrt = "nixos-local-or-deploy test";
         # NixOS: build only, to check a change
         nrb = "nixos-rebuild build --flake ${repoPath}";
       };
@@ -173,7 +174,7 @@ in
           }
 
           # nrs <host> / nrt <host>: push this flake's NixOS config to a host over SSH.
-          # Runs on the Mac (nixos-rebuild comes from home/darwin); the host builds its own closure.
+          # Runs on a Mac or a NixOS machine; the host builds its own closure.
           # The SSH destination defaults to sv@<host>.local, pass another as the second argument.
           nixos-deploy() {
             local action=$1 host=''${2:?usage: nrs|nrt <host> [ssh-destination]}
@@ -182,6 +183,17 @@ in
               --flake "${repoPath}#$host" \
               --target-host "$dest" --build-host "$dest" \
               --sudo --ask-sudo-password
+          }
+
+          # NixOS machines: `nrs` alone rebuilds this machine, `nrs <host> [dest]` deploys
+          # to another one (without this, `nrs jupiter` on callisto rebuilt callisto)
+          nixos-local-or-deploy() {
+            local action=$1; shift
+            if (( $# )) && [[ $1 != "$HOST" ]]; then
+              nixos-deploy "$action" "$@"
+            else
+              sudo nixos-rebuild "$action" --flake "${repoPath}"
+            fi
           }
 
           # The script is on PATH (packaged below), so the path does not matter

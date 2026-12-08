@@ -101,5 +101,15 @@ n=$(grep -c . <<<"$errs" || true)
 r=$(journalctl -u sshd --since -7d --no-pager -o cat | grep -ciE 'invalid user|authentication failure|Connection closed by authenticating' || true)
 (( r < 20 )) && ok "sshd: $r rejected attempts in 7 days" || warn "sshd: $r rejected attempts in 7 days"
 
+# 12. herdr server (user service, docs/wiki/jupiter-herdr.md); skipped where not set up
+if systemctl --user cat herdr >/dev/null 2>&1; then
+  if systemctl --user is-active -q herdr; then
+    agents=$(herdr agent list 2>/dev/null | grep -o '"name"' | wc -l)
+    ok "herdr server running ($(herdr --version | cut -d' ' -f2), $agents agents)"
+  else
+    fail "herdr server not running (systemctl --user start herdr; journalctl --user -u herdr -e)"
+  fi
+fi
+
 exit $worst
 REMOTE
