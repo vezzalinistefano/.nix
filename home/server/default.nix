@@ -9,8 +9,11 @@
     ../../modules/claude-code
     ../../modules/direnv
     ../../modules/herdr-server
-    # API keys from sops (secrets/jupiter.yaml, hosts/jupiter: sops.secrets)
-    ../../modules/opencode
+    # opencode (API keys from sops: secrets/jupiter.yaml) as an always-on server
+    # with a web UI (docs/wiki/jupiter-opencode.md)
+    ../../modules/opencode-server
+    # Bug bounty recon: subfinder, httpx (ProjectDiscovery), nuclei
+    ../../modules/recon-tools
   ];
 
   home.stateVersion = "26.05";

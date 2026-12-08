@@ -1,0 +1,71 @@
+# Needs the FLAKE_LOCK_TOKEN secret (same PAT as update-lock.yml).
+# Weekly: looks for newer stable releases of everything pinned to a fixed version
+# (pins/oci-images.json and tag-pinned flake inputs, see scripts/check-pins.py and
+# docs/wiki/adding-software.md) and opens one PR per pin, on branch pins/<name>.
+# A newer release replaces the PR's commit. These PRs are never merged automatically:
+# read the release notes linked in the PR (breaking changes, migrations), then merge.
+name: Update pinned versions
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.FLAKE_LOCK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # A PAT, not GITHUB_TOKEN: pushes and PRs made with GITHUB_TOKEN would not
+          # trigger CI on themselves.
+          token: ${{ secrets.FLAKE_LOCK_TOKEN }}
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Open or refresh one PR per outdated pin
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          check() { nix shell nixpkgs#skopeo -c scripts/check-pins.py "$@"; }
+
+          updates=$(check list)
+          echo "$updates"
+          jq -c '.[] | select(.latest)' <<<"$updates" | while read -r u; do
+            name=$(jq -r .name <<<"$u"); cur=$(jq -r .current <<<"$u")
+            new=$(jq -r .latest <<<"$u"); src=$(jq -r .source <<<"$u")
+            kind=$(jq -r .kind <<<"$u"); branch="pins/$name"
+            title="chore(pins): $name $cur → $new"
+
+            # Same version already proposed: nothing to do
+            if gh pr list --head "$branch" --state open --json title --jq '.[].title' | grep -qxF "$title"; then
+              echo "$name: PR for $new already open"; continue
+            fi
+
+            git switch --quiet --force-create "$branch" origin/main
+            check apply "$name"
+            git commit --quiet --all -m "$title"
+            git push --quiet --force origin "$branch"
+
+            body=$(printf '%s\n' \
+              "Newer stable release of a pinned **$kind** dependency: \`$cur\` → \`$new\`." \
+              "" \
+              "Source: $src" \
+              "" \
+              "Opened by \`update-pins.yml\` (\`scripts/check-pins.py\`). Read the release notes for" \
+              "breaking changes or migrations before merging; nothing merges this automatically." \
+              "Policy: \`docs/wiki/adding-software.md\`.")
+            if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -qx OPEN; then
+              gh pr edit "$branch" --title "$title" --body "$body"
+            else
+              gh pr create --head "$branch" --base main --title "$title" --body "$body" --label pins \
+                || gh pr create --head "$branch" --base main --title "$title" --body "$body"
+            fi
+            git switch --quiet --detach origin/main
+          done

@@ -2,6 +2,7 @@
 
 How a GUI app or CLI tool gets onto the machine with this flake, which pattern to use for a new one, and how to keep everything up to date.
 For a fresh machine, start with [new-host-setup.md](new-host-setup.md).
+The general rule for any new package or service (native, pinned container or pinned build, and how versions are updated) is [adding-software.md](adding-software.md); this page adds the Mac-specific choices.
 
 ## 1. Pick the install pattern
 

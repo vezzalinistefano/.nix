@@ -11,10 +11,15 @@
 #     ];
 #   };
 #
+# Runs the upstream OCI image (podman), pinned by tag and digest in
+# pins/oci-images.json, instead of nixpkgs' open-webui: that package is unfree,
+# so cache.nixos.org does not build it and every version bump meant compiling
+# its frontend on the host. Policy: docs/wiki/adding-software.md. CI proposes
+# newer tags (update-pins.yml).
+#
 # Needs sops-nix imported by the host, with the secrets in its defaultSopsFile.
 # The first account created becomes admin; later sign-ups stay "pending" until
-# approved. The package is unfree, so it is built locally (not on
-# cache.nixos.org). See docs/wiki/jupiter-chat.md.
+# approved. See docs/wiki/jupiter-chat.md.
 {
   config,
   lib,
@@ -23,6 +28,7 @@
 let
   cfg = config.services.llm-chat;
   ph = config.sops.placeholder;
+  pin = (lib.importJSON ../../pins/oci-images.json).open-webui;
 in
 {
   options.services.llm-chat = {
@@ -31,13 +37,17 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 8080;
-      description = "Port Open WebUI listens on.";
+      description = "Host port Open WebUI listens on.";
     };
 
     openFirewall = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Open the port on all interfaces (meant for a LAN-only host).";
+      description = ''
+        Listen on all interfaces and open the port (meant for a LAN-only host).
+        When false the port is bound to 127.0.0.1 only: podman's port mapping
+        bypasses the NixOS firewall, so closing the firewall alone would not hide it.
+      '';
     };
 
     url = lib.mkOption {
@@ -45,6 +55,13 @@ in
       default = "http://${config.networking.hostName}.local:${toString cfg.port}";
       defaultText = lib.literalExpression ''"http://<hostName>.local:<port>"'';
       description = "Public URL of the UI (links in e-mails, OAuth callbacks).";
+    };
+
+    image = lib.mkOption {
+      type = lib.types.str;
+      default = "${pin.image}:${pin.tag}@${pin.digest}";
+      defaultText = lib.literalExpression "image:tag@digest from pins/oci-images.json";
+      description = "Container image; always a fixed tag and digest, never `latest`.";
     };
 
     providers = lib.mkOption {
@@ -71,6 +88,17 @@ in
       );
     };
 
+    defaultModel = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "deepseek-v4-1-flash-1017-uncensored";
+      description = ''
+        Model preselected in new chats (a model ID as the provider lists it).
+        Like the providers, only read while Open WebUI has not saved its own
+        setting yet; afterwards Admin Panel → Settings → Models.
+      '';
+    };
+
     secretKeySecret = lib.mkOption {
       type = lib.types.str;
       default = "open-webui-secret-key";
@@ -84,12 +112,18 @@ in
         assertion = cfg.providers != [ ];
         message = "services.llm-chat.providers is empty: nothing to chat with.";
       }
+      {
+        assertion = !(lib.hasSuffix ":latest" cfg.image) && lib.hasInfix "@sha256:" cfg.image;
+        message = "services.llm-chat.image must be pinned by tag and digest, never latest.";
+      }
     ];
 
-    services.open-webui = {
-      enable = true;
-      host = "0.0.0.0";
-      inherit (cfg) port openFirewall;
+    virtualisation.podman.enable = true;
+    virtualisation.oci-containers.backend = "podman";
+    virtualisation.oci-containers.containers.open-webui = {
+      inherit (cfg) image;
+      ports = [ "${lib.optionalString (!cfg.openFirewall) "127.0.0.1:"}${toString cfg.port}:8080" ];
+      volumes = [ "/var/lib/open-webui:/app/backend/data" ];
       environment = {
         WEBUI_URL = cfg.url;
         ENABLE_OLLAMA_API = "False";
@@ -97,9 +131,19 @@ in
         ANONYMIZED_TELEMETRY = "False";
         DO_NOT_TRACK = "True";
         SCARF_NO_ANALYTICS = "True";
-      };
-      environmentFile = config.sops.templates."open-webui.env".path;
+      }
+      // lib.optionalAttrs (cfg.defaultModel != null) { DEFAULT_MODELS = cfg.defaultModel; };
+      environmentFiles = [ config.sops.templates."open-webui.env".path ];
     };
+
+    systemd.services."podman-open-webui" = {
+      # Chats, users, settings and the embedding model cache. StateDirectory also
+      # moves a /var/lib/private/open-webui left by nixpkgs' DynamicUser service
+      # back to /var/lib/open-webui, so switching from it keeps the data.
+      serviceConfig.StateDirectory = "open-webui";
+    };
+
+    networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
 
     # Declared here too (merges with any owner the host sets for other users of
     # the same key, e.g. opencode), so the placeholders below resolve.
@@ -114,7 +158,7 @@ in
         WEBUI_SECRET_KEY=${ph.${cfg.secretKeySecret}}
         OPENAI_API_KEYS=${lib.concatMapStringsSep ";" (p: ph.${p.keySecret}) cfg.providers}
       '';
-      restartUnits = [ "open-webui.service" ];
+      restartUnits = [ "podman-open-webui.service" ];
     };
   };
 }

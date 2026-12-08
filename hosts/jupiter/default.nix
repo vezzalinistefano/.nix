@@ -17,6 +17,8 @@
     ./disko.nix
     ./hardware-configuration.nix
     ../../modules/llm-chat
+    ../../modules/n8n
+    ../../modules/reverse-proxy
   ];
 
   networking.hostName = "jupiter";
@@ -34,10 +36,42 @@
     secrets."openrouter-api-key".owner = username;
   };
 
-  # Browser chat with the providers above, LAN only: http://jupiter.local:8080
+  # HTTPS for every web UI: <name>.jupiter.vezzalini.org, nginx + one wildcard
+  # Let's Encrypt certificate via Cloudflare DNS-01, all declared here
+  # (modules/reverse-proxy, docs/wiki/jupiter-proxy.md)
+  services.reverse-proxy = {
+    enable = true;
+    domain = "jupiter.vezzalini.org";
+    acmeEmail = "ste.vezzalini@gmail.com";
+    # The LAN router answers every port-53 query itself (even ones sent to
+    # Cloudflare's nameservers) and returns SERVFAIL for the challenge record,
+    # so lego's propagation check never passes: wait instead (Let's Encrypt
+    # validates from the internet, unaffected).
+    dnsPropagationWait = "60s";
+    hosts.chat.upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
+    # n8n workflow automation (modules/n8n, docs/wiki/jupiter-n8n.md)
+    hosts.n8n.upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+    # opencode's web UI (modules/opencode-server, docs/wiki/jupiter-opencode.md)
+    hosts.code.upstream = "http://127.0.0.1:${
+      toString config.home-manager.users.${username}.services.opencode-server.port
+    }";
+  };
+
+  # n8n at https://n8n.jupiter.vezzalini.org (container, modules/n8n)
+  services.n8n-container = {
+    enable = true;
+    url = "https://n8n.${config.services.reverse-proxy.domain}";
+  };
+
+  # Browser chat with the providers above, at https://chat.jupiter.vezzalini.org
   # (modules/llm-chat, docs/wiki/jupiter-chat.md)
   services.llm-chat = {
     enable = true;
+    url = "https://chat.${config.services.reverse-proxy.domain}";
+    # Only through the proxy: the container listens on 127.0.0.1:8080
+    openFirewall = false;
+    # Venice's own default model (trait `default` in https://api.venice.ai/api/v1/models)
+    defaultModel = "deepseek-v4-1-flash-1017-uncensored";
     providers = [
       {
         url = "https://api.deepseek.com/v1";
