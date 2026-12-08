@@ -55,6 +55,11 @@
 
   home.packages = with pkgs; [
     btop
+    # Hardware: firmware updates through fwupd, battery health and history through
+    # upower, and a whole-system overview (sensors, BIOS, devices)
+    gnome-firmware
+    gnome-power-manager
+    hardinfo2
     pavucontrol
     signal-desktop
     sioyek
