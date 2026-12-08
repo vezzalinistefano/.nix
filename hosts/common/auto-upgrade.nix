@@ -43,7 +43,9 @@ in
 {
   launchd.daemons.darwin-auto-upgrade.serviceConfig = {
     ProgramArguments = [ "${autoUpgrade}" ];
-    # A Mac asleep at this time runs the job when it wakes up.
+    # A Mac asleep at this time runs the job when it wakes up. One that was shut down does
+    # not, so the job also runs at every boot; the checks above make extra runs harmless.
+    RunAtLoad = true;
     StartCalendarInterval = [
       {
         Hour = 13;
