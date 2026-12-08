@@ -71,6 +71,27 @@ Connections on the running install.
 Another host can get the same chat: import `modules/llm-chat` and sops-nix,
 set `services.llm-chat`.
 
+## 2b. Provider logos
+
+Every model shows its provider's logo (DeepSeek, Venice, OpenRouter) in the
+picker. Open WebUI stores icons per model in its database, so a script sets
+them through the API:
+
+```bash
+scripts/open-webui-logos.py            # dry run: what would change
+scripts/open-webui-logos.py --apply    # re-run when providers add models
+```
+
+- Logos: `modules/llm-chat/logos/` (LobeHub icons, MIT, 128 px; provenance and
+  how to add one in its README). Provider = the connection a model comes from,
+  matched by API hostname.
+- Keeps each model's params and any icon set by hand (`--force` replaces those).
+- Needs an admin API key in sops: `open-webui-api-key` in `secrets/jupiter.yaml`
+  (create it under avatar → Settings → Account → API Keys, then
+  `scripts/set-secret.sh jupiter open-webui-api-key`). jupiter does not use it.
+- Writing an icon creates a database entry for the model; visibility does not
+  change (models without explicit access grants are admin-only either way).
+
 ## 3. Maintenance
 
 ```bash
