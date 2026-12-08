@@ -1,0 +1,58 @@
+# Merges the weekly flake.lock PR (update-lock.yml) by itself, but only once its last
+# commit is COOLDOWN_DAYS old and its CI is green. The wait is a security cooldown: a
+# compromised or broken upstream commit usually gets noticed and reverted within days, so
+# the machines never pick up inputs that are only hours old. Read the PR in the meantime;
+# close it (or push to it, which restarts the clock) to stop the merge, or merge it by
+# hand to skip the wait when an urgent security fix is in it.
+#
+# Merges with FLAKE_LOCK_TOKEN, not GITHUB_TOKEN: a push made with GITHUB_TOKEN would not
+# start CI on main, and then promote.yml would never move `release`.
+name: Auto-merge flake.lock
+
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.FLAKE_LOCK_TOKEN }}
+      COOLDOWN_DAYS: 3
+    steps:
+      - name: Merge lock PRs past the cooldown with green checks
+        run: |
+          set -euo pipefail
+          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open \
+            --head update_flake_lock_action --label dependencies \
+            --json number --jq '.[].number')
+          [ -n "$prs" ] || { echo "no open flake.lock PR"; exit 0; }
+
+          for pr in $prs; do
+            info=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" \
+              --json isDraft,headRefOid,commits,statusCheckRollup)
+            if [ "$(jq -r .isDraft <<<"$info")" = true ]; then
+              echo "#$pr: draft, skip"; continue
+            fi
+
+            last=$(jq -r '.commits[-1].committedDate' <<<"$info")
+            age=$(( ($(date -u +%s) - $(date -u -d "$last" +%s)) / 86400 ))
+            if [ "$age" -lt "$COOLDOWN_DAYS" ]; then
+              echo "#$pr: last commit is $age day(s) old, cooldown is $COOLDOWN_DAYS"; continue
+            fi
+
+            green=$(jq '[.statusCheckRollup[] | (.conclusion // .state)]
+              | length > 0 and all(. == "SUCCESS" or . == "SKIPPED" or . == "NEUTRAL")' <<<"$info")
+            if [ "$green" != true ]; then
+              echo "#$pr: checks are not all green, skip"; continue
+            fi
+
+            # --match-head-commit: merge exactly the commit checked above, nothing pushed since.
+            gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --delete-branch \
+              --match-head-commit "$(jq -r .headRefOid <<<"$info")"
+            echo "#$pr: merged"
+          done

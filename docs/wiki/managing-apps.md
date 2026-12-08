@@ -76,7 +76,13 @@ Two independent sources of versions:
 | nixpkgs, home-manager, nixvim, stylix, nix-darwin, other inputs | `flake.lock` | `nix flake update` (all) or `nix flake update <input>` |
 | Homebrew casks and brews | Homebrew itself | `drs` (`onActivation.autoUpdate` and `upgrade` are `true`), or `brew upgrade --cask` |
 
-Routine:
+Automatic (nothing to do): every Monday `.github/workflows/update-lock.yml` opens a
+`chore: update flake.lock` PR. `lock-automerge.yml` merges it once its last commit is 3 days
+old (`COOLDOWN_DAYS`) and CI is green; `promote.yml` then moves `release`, and every host
+picks it up at its next daily upgrade. Close the PR to stop an update, or merge it by hand to
+skip the cooldown for an urgent security fix.
+
+By hand:
 
 ```bash
 cd ~/.nix

@@ -18,7 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: main
           fetch-depth: 0
-      - name: Force `release` to the commit CI just passed
-        run: git push --force origin "HEAD:refs/heads/release"
+      # The commit CI tested, not the tip of main: a push that landed while CI ran has not
+      # passed yet. A CI run that finishes late for an older commit must not move `release`
+      # back, hence the ancestor check; --force stays for when main itself was rewritten.
+      - name: Move `release` to the commit CI just passed
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if git merge-base --is-ancestor "$SHA" origin/release; then
+            echo "release already contains $SHA"; exit 0
+          fi
+          git push --force origin "$SHA:refs/heads/release"
