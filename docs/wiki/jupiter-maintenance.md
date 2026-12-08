@@ -1,0 +1,173 @@
+# jupiter: periodic maintenance runbook
+
+What to check on jupiter (headless NixOS home server) and how often. Install
+and first setup are in [jupiter-setup.md](jupiter-setup.md).
+
+Most of the upkeep is automatic. The manual part is: **run the health check
+once a week, reboot when it says so, and act on any WARN/FAIL** with the
+sections below.
+
+## 0. What runs by itself
+
+| Job | When | Unit | What it does |
+| --- | --- | --- | --- |
+| Auto-upgrade | daily (catches up at boot) | `nixos-upgrade` | builds `release#jupiter` from GitHub and switches; **never reboots** |
+| Garbage collection | weekly, Mon 00:00 | `nix-gc` | deletes generations older than 7 days, then unreferenced store paths |
+| Store optimisation | daily | `nix-optimise` | hard-links identical files in `/nix/store` |
+| TRIM | weekly | `fstrim` | trims the NVMe |
+| Disk health | continuous | `smartd` | watches SMART on `nvme0n1` and `sda`, logs to the journal |
+| Firmware metadata | daily | `fwupd-refresh` | refreshes the LVFS metadata (installing stays manual) |
+
+`/tmp` is cleaned at every boot; systemd-boot keeps the last 10 generations.
+
+## 1. Weekly: health check (2 minutes)
+
+From callisto or a Mac:
+
+```bash
+~/.nix/scripts/server-health.sh               # sv@jupiter.local
+~/.nix/scripts/server-health.sh sv@<IP>        # if .local does not resolve
+```
+
+Read-only, no sudo. Each line is `OK`, `WARN` or `FAIL`; the exit code is 0, 1
+or 2. It checks:
+
+| Check | WARN | FAIL | Go to |
+| --- | --- | --- | --- |
+| Failed systemd units | | any | [§5.1](#51-a-unit-failed) |
+| Last `nixos-upgrade` | no success in 48 h | last run failed | [§5.2](#52-the-upgrade-failed-or-is-stale) |
+| Booted kernel = current kernel | reboot pending | | [§2](#2-when-flagged-reboot) |
+| `nix-gc`, `nix-optimise`, `fstrim` | not run since boot | last run exited non-zero | [§5.1](#51-a-unit-failed) |
+| Disk `/`, `/boot` | ≥ 80 % | ≥ 90 % | [§5.3](#53-disk-filling-up) |
+| Memory / 15 min load | < 10 % available / load > cores | | `htop`, `systemd-cgtop` |
+| Temperatures (NVMe, CPU, GPU) | > 70 °C | > 85 °C | dust, fans, airflow |
+| smartd | not running, or messages in 7 days | | [§5.4](#54-disk-health-warning) |
+| Firmware | updates available | | [§3](#3-monthly) |
+| Journal errors this boot | any not in the known-noise list | | `journalctl -p err -b` |
+| sshd rejected logins (7 days) | ≥ 20 | | [§5.5](#55-ssh-noise) |
+
+Known noise, filtered out by the script: `dbus-broker` "Ignoring duplicate name"
+lines, and the `amdgpu` "Failed to read EEPROM table header" error at boot (the
+discrete GPU has no RAS EEPROM; harmless).
+
+## 2. When flagged: reboot
+
+The auto-upgrade switches userspace but not the running kernel. When the check
+says `reboot pending`, reboot at a quiet moment:
+
+```bash
+ssh -t sv@jupiter.local sudo systemctl reboot
+# ~1 minute later
+~/.nix/scripts/server-health.sh
+```
+
+No disk passphrase, so it comes back by itself. If it does not, see
+[§5.6](#56-unreachable).
+
+## 3. Monthly
+
+1. **Firmware**: if the check showed updates:
+   ```bash
+   ssh -t sv@jupiter.local 'fwupdmgr get-updates && sudo fwupdmgr update'
+   ```
+   A BIOS update can reset boot settings: check after the reboot that it
+   still boots NixOS (systemd-boot) and that Secure Boot is still off.
+2. **SMART report** (smartd only reports changes; read the totals):
+   ```bash
+   ssh -t sv@jupiter.local sudo smartctl -a /dev/nvme0n1 | grep -E 'Critical Warning|Percentage Used|Media and Data Integrity|Unsafe Shutdowns|Temperature:'
+   ```
+   `Percentage Used` grows slowly; `Critical Warning` must be `0x00` and
+   `Media and Data Integrity Errors` must be `0`.
+3. **Rollback works**: `ssh sv@jupiter.local ls /nix/var/nix/profiles/` should
+   show more than one `system-*-link`; the previous generation is what
+   `sudo nixos-rebuild switch --rollback` goes back to.
+
+## 4. Quarterly
+
+- **SSH keys**: `users.users.sv.openssh.authorizedKeys.keys` in
+  `hosts/jupiter/default.nix` lists only machines you still use.
+- **sudo password**: rotate if it was ever typed on a machine you do not trust:
+  `ssh -t sv@jupiter.local passwd`.
+- **Release lag**: `nixos-version` on jupiter should match the nixpkgs date in
+  `flake.lock` on `release` within a few days. A big gap means the flake.lock PR
+  or CI is stuck, not jupiter.
+- **Physical**: dust filters and fans, cables, the UPS if one is added.
+- **Backups** (once set up, see [jupiter-setup.md §6](jupiter-setup.md#6-manual-steps-after-the-install)):
+  restore one file to prove they work.
+
+## 5. Fixing what the check reports
+
+### 5.1 A unit failed
+
+```bash
+ssh sv@jupiter.local
+systemctl --failed
+journalctl -u <unit> -e          # why
+sudo systemctl start <unit>      # retry once the cause is fixed
+sudo systemctl reset-failed      # clear the list
+```
+
+If the fix is in the configuration, change it in the repo, push to `main`, and
+either wait for the next auto-upgrade or apply it now with `nrs jupiter`.
+
+### 5.2 The upgrade failed or is stale
+
+```bash
+journalctl -u nixos-upgrade -e      # on jupiter: build or switch error?
+systemctl list-timers nixos-upgrade # timer still scheduled?
+```
+
+- **Build error**: it built what CI passed, so usually a transient fetch error
+  (GitHub, cache.nixos.org). Retry: `sudo systemctl start nixos-upgrade`.
+- **Stale but not failing**: `release` has not moved. Check CI on GitHub and the
+  open flake.lock PR; jupiter is fine.
+- **Switch broke something**: `sudo nixos-rebuild switch --rollback`, then fix
+  the repo. A bad generation can also be skipped at boot from the systemd-boot
+  menu (physical console).
+
+### 5.3 Disk filling up
+
+```bash
+df -h / /boot
+du -sh /nix/store
+sudo nix-collect-garbage --delete-older-than 7d   # what nix-gc does weekly
+sudo du -xh --max-depth=2 /var | sort -h | tail   # logs, containers, services
+journalctl --disk-usage                            # sudo journalctl --vacuum-time=30d
+```
+
+`/boot` (1 GiB) holds a kernel + initrd per generation, capped at 10; it only
+fills up if kernels get much bigger. Lower
+`boot.loader.systemd-boot.configurationLimit` if it does.
+
+### 5.4 Disk health warning
+
+```bash
+journalctl -u smartd -e
+sudo smartctl -a /dev/nvme0n1
+```
+
+Any non-zero `Critical Warning`, growing `Media and Data Integrity Errors` or
+`Available Spare` below its threshold: back up now and plan a replacement disk.
+Messages about `sda` concern the Windows disk only.
+
+### 5.5 SSH noise
+
+SSH is key-only and limited to `sv`, so rejected attempts are harmless, but many
+of them mean something on the LAN is scanning, or the port is exposed through the
+router. Check the router does not forward port 22.
+
+### 5.6 Unreachable
+
+1. `getent hosts jupiter.local`: if it does not resolve, avahi or the LAN;
+   try the IP from the router's DHCP leases (MAC `e0:d5:5e:ae:b3:a1`).
+2. Ping answers but SSH does not: `sshd` failed, use the physical console.
+3. Nothing answers: physical console. If a new generation does not boot,
+   pick the previous one in the systemd-boot menu, then roll back.
+
+## 6. Log of checks
+
+Write a line when something needed action, so the next look has context.
+
+| Date | Result | Action |
+| --- | --- | --- |
+| 2026-12-08 | exit 2: `nix-gc` FAIL, reboot pending, smartd missing | GC retention `1w` → `7d` on every host (nix only accepts days); enabled `smartd`; reboot pending into 6.18.66 |

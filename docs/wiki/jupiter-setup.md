@@ -2,8 +2,9 @@
 
 jupiter is a **physical x86_64 server** (Giga-byte board, AMD Ryzen 5 2600,
 15 GiB RAM) used as the home server. It is headless: no desktop, key-only SSH and
-`jupiter.local` through avahi. It currently runs **Proxmox 9** on the NVMe
-(hostname `solaris`, static `192.168.1.35`), which is what the install replaces.
+`jupiter.local` through avahi. It used to run **Proxmox 9** on the NVMe
+(hostname `solaris`, static `192.168.1.35`); the install (done 2026-11) replaced it.
+Periodic upkeep: [jupiter-maintenance.md](jupiter-maintenance.md).
 
 It is **not** the `vezzalini.org` machine: that name resolves locally to
 `192.168.8.154`, a separate host that stays as it is.

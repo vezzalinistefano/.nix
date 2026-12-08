@@ -1,8 +1,8 @@
 # jupiter: x86_64 physical server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM)
-# that today runs Proxmox 9 on the NVMe (hostname `solaris`, 192.168.1.35).
+# that used to run Proxmox 9 on the NVMe (hostname `solaris`, 192.168.1.35).
 # Headless: SSH, avahi and autoUpgrade, no desktop. The Samsung SATA disk holds
 # a Windows install and is left alone. Installed with nixos-anywhere, see
-# docs/wiki/jupiter-setup.md.
+# docs/wiki/jupiter-setup.md; upkeep in docs/wiki/jupiter-maintenance.md.
 {
   config,
   inputs,
@@ -59,7 +59,7 @@
   nix.gc = {
     automatic = true;
     dates = "weekly";
-    options = "--delete-older-than 1w";
+    options = "--delete-older-than 7d";
   };
   nix.optimise.automatic = true;
 
@@ -119,9 +119,15 @@
   # Firmware updates: `fwupdmgr refresh && fwupdmgr update`
   services.fwupd.enable = true;
 
+  # Disk health: smartd watches the NVMe (and the Windows SATA disk) and logs
+  # failures to the journal; scripts/server-health.sh reads them.
+  # By hand: `sudo smartctl -a /dev/nvme0n1`
+  services.smartd.enable = true;
+
   environment.systemPackages = with pkgs; [
     neovim
     git
+    smartmontools
   ];
   environment.variables.EDITOR = "nvim";
 
