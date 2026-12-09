@@ -145,13 +145,27 @@ green `main`. Once a day (or at the next boot if it was off) jupiter builds what
 was pushed and switches. So: edit, commit, push to `main`, done. It never reboots
 by itself.
 
+To apply it now instead of waiting, from any machine with the clone:
+
 ```bash
-sudo systemctl start nixos-upgrade     # on jupiter: do it now instead of waiting
+nsync                  # jupiter and callisto; or `nsync jupiter`
+```
+
+`nsync` (`modules/zsh`) waits until CI has put your pushed HEAD on `release`,
+then runs `nixos-upgrade` on each host, the same job as the nightly one. This is
+the normal way to deploy: commit, push, `nsync`. What runs is then always what is
+on GitHub.
+
+```bash
+sudo systemctl start nixos-upgrade     # on jupiter: the same, for that host only
 journalctl -u nixos-upgrade -e         # what the last run did
 systemctl list-timers nixos-upgrade    # when the next run is
 ```
 
-### By hand, from another machine
+### By hand, from another machine (for trying things)
+
+These deploy the local tree, uncommitted edits included. The next nightly
+upgrade switches back to `release`, so anything not pushed by then is undone.
 
 ```bash
 nrs jupiter          # build on jupiter and switch

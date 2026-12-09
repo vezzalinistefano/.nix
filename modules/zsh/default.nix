@@ -185,6 +185,49 @@ in
               --sudo --ask-sudo-password
           }
 
+          # nsync [host...]: bring the NixOS hosts (default: jupiter callisto) up to what is
+          # pushed, now instead of at the nightly autoUpgrade. Waits until CI has put this
+          # clone's HEAD on `release` (promote.yml), then runs each host's own
+          # nixos-upgrade.service, the same job as the nightly one (this machine directly,
+          # others over SSH). The normal way to deploy: commit, push, nsync. `nrs <host>`
+          # deploys the local tree, uncommitted edits included, and the next nightly
+          # upgrade reverts whatever was not pushed: keep it (or `nrt`) for trying things.
+          nsync() {
+            local repo="${repoPath}" head deadline=$((SECONDS + 1800)) conclusion h
+            local -a hosts=("$@")
+            (( $# )) || hosts=(jupiter callisto)
+            git -C "$repo" fetch -q origin || return 1
+            head=$(git -C "$repo" rev-parse HEAD)
+            if ! git -C "$repo" merge-base --is-ancestor "$head" origin/main; then
+              echo "nsync: HEAD ($head) is not on origin/main: commit and push first" >&2
+              return 1
+            fi
+            until git -C "$repo" merge-base --is-ancestor "$head" origin/release; do
+              conclusion=$(gh run list -R vezzalinistefano/.nix --workflow ci.yml \
+                --commit "$head" --json conclusion -q '.[0].conclusion' 2>/dev/null)
+              if [[ $conclusion == failure || $conclusion == cancelled ]]; then
+                echo "nsync: CI $conclusion for $head, release not moved" >&2
+                return 1
+              fi
+              if (( SECONDS > deadline )); then
+                echo "nsync: $head not on release after 30 min" >&2
+                return 1
+              fi
+              echo "nsync: waiting for CI to promote ''${head:0:7} to release..."
+              sleep 20
+              git -C "$repo" fetch -q origin release
+            done
+            for h in "''${hosts[@]}"; do
+              echo "nsync: upgrading $h"
+              if [[ $h == "$HOST" ]]; then
+                sudo systemctl start nixos-upgrade.service
+              else
+                ssh -t "sv@$h.local" sudo systemctl start nixos-upgrade.service
+              fi || { echo "nsync: $h failed: journalctl -u nixos-upgrade -e on $h" >&2; return 1; }
+            done
+            echo "nsync: done (''${hosts[*]} on ''${head:0:7})"
+          }
+
           # NixOS machines: `nrs` alone rebuilds this machine, `nrs <host> [dest]` deploys
           # to another one (without this, `nrs jupiter` on callisto rebuilt callisto)
           nixos-local-or-deploy() {

@@ -111,7 +111,7 @@ sudo systemctl reset-failed      # clear the list
 ```
 
 If the fix is in the configuration, change it in the repo, push to `main`, and
-either wait for the next auto-upgrade or apply it now with `nrs jupiter`.
+either wait for the next auto-upgrade or apply it now with `nsync jupiter`.
 
 ### 5.2 The upgrade failed or is stale
 
