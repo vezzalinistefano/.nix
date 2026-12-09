@@ -55,7 +55,7 @@
     # Native Spotify client, not in nixpkgs. The Macs get it from the Homebrew tap
     # (modules/spotifast/darwin.nix); callisto builds this from source.
     spotifast = {
-      url = "github:crmne/spotifast/v0.17.1";
+      url = "github:crmne/spotifast/v0.18.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

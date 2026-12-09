@@ -405,11 +405,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1787834454,
-        "narHash": "sha256-jXSvqn04IOecJCvSvl8+g3PsbDVNP6qKs6dKUs/b16k=",
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "dc2fd1acc537f3583744e1373597a5731ff7a6e3",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
         "type": "github"
       },
       "original": {
@@ -446,16 +446,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1793722883,
-        "narHash": "sha256-6BJpFjv0xSSQnk9/xRtsShsKUHup7uRDACPQLSKdwgg=",
+        "lastModified": 1796633970,
+        "narHash": "sha256-SdL9Xe222B58LsA04ublFmwsIb9i7ESUJhZL4xml0Es=",
         "owner": "crmne",
         "repo": "spotifast",
-        "rev": "d22e8185e0baadbbd4d0262023f74d30b493c6e4",
+        "rev": "fbda30df6d7420b8bb07d1541c69455cc2005bdd",
         "type": "github"
       },
       "original": {
         "owner": "crmne",
-        "ref": "v0.17.1",
+        "ref": "v0.18.0",
         "repo": "spotifast",
         "type": "github"
       }
