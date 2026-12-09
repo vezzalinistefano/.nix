@@ -68,6 +68,10 @@ If the project publishes betas with ordinary version numbers on a channel tag
 `"track": "stable"`: the update check then only proposes the version that
 channel tag points at.
 
+A project that tags every build as `<date>-<commit>` and has no releases
+(SearXNG: `2026.12.6-410179429`) is pinned the same way with
+`"track": "latest"`; the check compares the date part.
+
 and a NixOS module that reads it, like `modules/llm-chat`:
 
 ```nix

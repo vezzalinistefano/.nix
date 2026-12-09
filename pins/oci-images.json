@@ -11,5 +11,18 @@
     "digest": "sha256:711ef4abc9c40831af146ee4ee462761af299e24b204d05544f1f95acb325da2",
     "track": "stable",
     "usedBy": "modules/n8n"
+  },
+  "searxng": {
+    "image": "docker.io/searxng/searxng",
+    "tag": "2026.12.6-410179429",
+    "digest": "sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581",
+    "track": "latest",
+    "usedBy": "modules/llm-chat"
+  },
+  "open-terminal": {
+    "image": "ghcr.io/open-webui/open-terminal",
+    "tag": "0.19.0",
+    "digest": "sha256:7573ee1240e3d175b768beeb5d93cd9448e55a3533739a3f12777d32e7b23fd3",
+    "usedBy": "modules/llm-chat"
   }
 }

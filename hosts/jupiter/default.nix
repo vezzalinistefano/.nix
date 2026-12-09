@@ -16,6 +16,7 @@
     inputs.sops-nix.nixosModules.sops
     ./disko.nix
     ./hardware-configuration.nix
+    ../../modules/ai-credits
     ../../modules/llm-chat
     ../../modules/n8n
     ../../modules/reverse-proxy
@@ -51,6 +52,8 @@
     hosts.chat.upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
     # n8n workflow automation (modules/n8n, docs/wiki/jupiter-n8n.md)
     hosts.n8n.upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+    # Credit left with each provider (modules/ai-credits, docs/wiki/jupiter-credits.md)
+    hosts.credits.upstream = "http://127.0.0.1:${toString config.services.ai-credits.port}";
     # opencode's web UI (modules/opencode-server, docs/wiki/jupiter-opencode.md)
     hosts.code.upstream = "http://127.0.0.1:${
       toString config.home-manager.users.${username}.services.opencode-server.port
@@ -72,6 +75,25 @@
     openFirewall = false;
     # Venice's own default model (trait `default` in https://api.venice.ai/api/v1/models)
     defaultModel = "deepseek-v4-1-flash-1017-uncensored";
+    # Titles, tags and search queries: the same cheap model, whatever the chat uses
+    taskModel = "deepseek-v4-1-flash-1017-uncensored";
+    # The models can search the web (SearXNG) and run code in a sandbox (Open Terminal)
+    webSearch.enable = true;
+    terminal.enable = true;
+    # Venice's default image model (trait `default` in /models?type=image)
+    imageGeneration = {
+      url = "https://api.venice.ai/api/v1";
+      keySecret = "venice-api-key";
+      model = "venice-sd35";
+    };
+    # "How much credit do I have left?" in any chat
+    toolServers = [
+      {
+        url = "https://credits.${config.services.reverse-proxy.domain}";
+        name = "Provider credits";
+        description = "Remaining credit with DeepSeek, Venice and OpenRouter";
+      }
+    ];
     providers = [
       {
         url = "https://api.deepseek.com/v1";
@@ -83,6 +105,30 @@
       }
       {
         url = "https://openrouter.ai/api/v1";
+        keySecret = "openrouter-api-key";
+      }
+    ];
+  };
+
+  # https://credits.jupiter.vezzalini.org: what is left with each provider, with
+  # the keys above. OpenRouter only shows the account balance to a management
+  # key: point its keySecret at one to see it (docs/wiki/jupiter-credits.md).
+  services.ai-credits = {
+    enable = true;
+    providers = [
+      {
+        name = "DeepSeek";
+        kind = "deepseek";
+        keySecret = "deepseek-api-key";
+      }
+      {
+        name = "Venice";
+        kind = "venice";
+        keySecret = "venice-api-key";
+      }
+      {
+        name = "OpenRouter";
+        kind = "openrouter";
         keySecret = "openrouter-api-key";
       }
     ];

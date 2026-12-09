@@ -2,7 +2,9 @@
 
 jupiter runs [Open WebUI](https://openwebui.com): a browser chat, on the LAN only,
 with every model of DeepSeek, Venice and OpenRouter in one model picker; Venice's
-default model is preselected. In a
+default model is preselected. The models can search the web, run code in a
+sandbox, make images, remember things about you and tell how much credit is
+left ([§3](#3-what-the-models-can-do)). In a
 terminal, `opencode` on jupiter (in a herdr pane, see
 [jupiter-herdr.md](jupiter-herdr.md)) uses the same keys.
 
@@ -14,7 +16,9 @@ terminal, `opencode` on jupiter (in a herdr pane, see
 | Piece | Where |
 | --- | --- |
 | `services.llm-chat`: Open WebUI container + sops env file, as a reusable module | `modules/llm-chat/default.nix` |
-| Image pin (tier 2, [adding-software.md](adding-software.md)) | `pins/oci-images.json` → `open-webui` |
+| Image pins (tier 2, [adding-software.md](adding-software.md)) | `pins/oci-images.json` → `open-webui`, `searxng`, `open-terminal` |
+| Web search (SearXNG) and code sandbox (Open Terminal): two more containers on a private podman network `llm-chat` | same module, `webSearch.enable` and `terminal.enable` |
+| Keys the containers share among themselves, generated on jupiter | `/var/lib/llm-chat-keys` (unit `llm-chat-keys`), not in sops |
 | Enabled, with the provider list (URL + secret name) | `services.llm-chat` in `hosts/jupiter/default.nix` |
 | API keys + session key | `secrets/jupiter.yaml`, rendered into the env file by the module |
 | opencode with the same keys | `modules/opencode`, imported by `home/server` |
@@ -92,12 +96,64 @@ scripts/open-webui-logos.py --apply    # re-run when providers add models
 - Writing an icon creates a database entry for the model; visibility does not
   change (models without explicit access grants are admin-only either way).
 
-## 3. Maintenance
+## 3. What the models can do
+
+| Capability | How | Turned on by |
+| --- | --- | --- |
+| Call tools by themselves | Open WebUI's native tool calling, its default | nothing to set |
+| Web search and reading pages | SearXNG container, a self-hosted meta search (no API key, no cost) | `webSearch.enable` |
+| Run code and shell commands, keep files | Open Terminal container, a Linux sandbox | `terminal.enable` |
+| Make images | Venice's images API, model `venice-sd35` | `imageGeneration` |
+| Remember facts about you across chats | Open WebUI memories, on by default | nothing to set |
+| Say how much credit is left | the credits page as a tool ([jupiter-credits.md](jupiter-credits.md)) | `toolServers` |
+| Cheap model for titles, tags, search queries | Venice's default model, whatever the chat uses | `taskModel` |
+
+All of it is `services.llm-chat` in `hosts/jupiter/default.nix`.
+
+**In a chat**: the buttons under the message box switch web search, image
+generation and the sandbox ("Sandbox", under the terminal icon) on for that
+chat; the credits tool is under the tools icon. To have one always on, set it
+as a default for the model: Admin Panel → Settings → Models → the model (or the
+global defaults) → Default Features / Tools. A model without tool support
+ignores all of this: pick one that has it.
+
+**First deploy on the existing install**: these settings reach Open WebUI as
+environment variables, and Open WebUI prefers whatever was saved in its Admin
+Panel. A page never saved there takes the environment; one that was saved keeps
+its value. After the deploy check Admin Panel → Settings → *Web Search*,
+*Images*, *Integrations* (tool server and terminal) and *Interface* (task
+model); if one is empty, fill it with the values below and save.
+
+| Setting | Value |
+| --- | --- |
+| Web search engine / SearXNG query URL | `searxng` / `http://searxng:8080/search` |
+| Terminal connection | URL `http://open-terminal:8000`, Bearer key: `sudo sed -n 's/^OPEN_TERMINAL_API_KEY=//p' /var/lib/llm-chat-keys/open-terminal.env` on jupiter |
+| Tool server | `https://credits.jupiter.vezzalini.org`, path `openapi.json`, no auth |
+| Images | engine OpenAI, base URL `https://api.venice.ai/api/v1`, the Venice key, model `venice-sd35` |
+
+**The sandbox** is a container of its own: it does not see jupiter's files or
+secrets, and it is limited to 4 CPUs and 4 GiB (`terminal.cpus`,
+`terminal.memory`). It does have network access, to install packages and fetch
+data, so code a model runs there can reach the internet and whatever the LAN
+lets jupiter reach. Its home (`/home/user`) is the podman volume
+`open-terminal-home` and survives restarts; wipe it with
+`sudo systemctl stop podman-open-terminal && sudo podman volume rm open-terminal-home`.
+
+**SearXNG** is not published: only the chat reaches it, as `searxng` on the
+private network. Its settings (JSON output on, bot detection off) are generated
+by the module.
+
+## 4. Maintenance
 
 ```bash
-systemctl status podman-open-webui    # on jupiter; the health check flags it if failed
+systemctl status podman-open-webui podman-searxng podman-open-terminal   # on jupiter
 journalctl -u podman-open-webui -e
+sudo podman exec open-webui curl -s 'http://searxng:8080/search?q=nixos&format=json' | head -c 300
 ```
+
+The health check flags any of them if failed. Search that returns nothing:
+look at `journalctl -u podman-searxng -e` (an upstream engine blocking the IP
+shows there).
 
 Chats, users and settings live in `/var/lib/open-webui` (SQLite). Back it up
 with the rest of jupiter once restic is set up

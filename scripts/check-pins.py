@@ -11,7 +11,9 @@ Usage:
   scripts/check-pins.py apply <name>    # rewrite the pin (and flake.lock) for one
 
 Only stable versions count: X.Y or X.Y.Z with an optional leading "v", no
--rc/-beta suffix, and the new tag keeps the current tag's "v" style. An OCI pin
+-rc/-beta suffix, and the new tag keeps the current tag's "v" style. Rolling
+projects that tag every build as <date>-<commit> (SearXNG: 2026.12.6-410179429)
+are compared by the date part, and only against tags of the same shape. An OCI pin
 may also set "track" to a channel tag (n8n: "stable"; its higher numbers can be
 betas): then the newest version is the one whose digest equals that channel's.
 nixpkgs packages are not pins: the weekly flake.lock PR moves them.
@@ -26,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OCI_FILE = ROOT / "pins" / "oci-images.json"
 FLAKE = ROOT / "flake.nix"
-STABLE = re.compile(r"^(v?)(\d+)\.(\d+)(?:\.(\d+))?$")
+STABLE = re.compile(r"^(v?)(\d+)\.(\d+)(?:\.(\d+))?(-[0-9a-f]{7,})?$")
 # `name = { url = "github:owner/repo/ref"; ...` or `name.url = "github:owner/repo/ref";`
 FLAKE_INPUT = re.compile(
     r'^\s*(?P<name>[A-Za-z0-9_-]+)(?:\s*=\s*\{\s*url|\.url)\s*=\s*'
@@ -46,12 +48,17 @@ def version(tag: str):
     return tuple(int(x or 0) for x in m.group(2, 3, 4))
 
 
+def style(tag: str):
+    """("v" or "", has a -<commit> suffix): a newer tag must look the same."""
+    m = STABLE.match(tag)
+    return (m.group(1), bool(m.group(5)))
+
+
 def newer(current: str, candidates: list[str]) -> list[str]:
-    """Stable tags above `current`, same "v"-prefix style, highest first."""
+    """Stable tags above `current`, in the same style, highest first."""
     cur = version(current)
-    prefix = STABLE.match(current).group(1) if cur else ""
     found = [t for t in candidates
-             if version(t) and STABLE.match(t).group(1) == prefix and version(t) > cur]
+             if version(t) and style(t) == style(current) and version(t) > cur]
     return sorted(found, key=version, reverse=True)
 
 
