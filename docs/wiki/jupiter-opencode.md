@@ -12,6 +12,8 @@ its web UI is at **<https://code.jupiter.vezzalini.org>**. Provider keys
 | `opencode serve --service` on `127.0.0.1:4096`, systemd **user** service `opencode` | `modules/opencode-server/default.nix` |
 | The `opencode` wrapper that loads the API keys from `/run/secrets` | `modules/opencode/default.nix` |
 | Imported on headless hosts | `home/server/default.nix` |
+| Server password (sops → env file) | `hosts/jupiter/default.nix` (`sops.templates."opencode-server.env"`) |
+| `opencode-jupiter`, the client on callisto | `modules/opencode-jupiter/default.nix` |
 | `code.jupiter.vezzalini.org` → `127.0.0.1:4096` | `services.reverse-proxy.hosts.code` in `hosts/jupiter/default.nix` |
 | Linger (starts at boot, survives logout) | `users.users.sv.linger` in `hosts/jupiter/default.nix` |
 
@@ -23,18 +25,43 @@ Like herdr, the unit is `X-RestartIfChanged=false`: upgrades never cut running
 sessions; a new opencode takes over at the next reboot or with
 `systemctl --user restart opencode`.
 
-## 1. Access: pairing
+## 1. Connecting
 
-The web UI loads for anyone who reaches it, but its API answers **401** until
-the browser is paired. On jupiter (e.g. `ssh sv@jupiter.local`):
+The server has a password (`opencode-server-password` in `secrets/jupiter.yaml`,
+given to the service as `OPENCODE_PASSWORD` through a sops-rendered env file).
+The API answers 401 without it.
+
+**Terminal UI from callisto** (agents and tools run on jupiter, same sessions as
+the web UI):
+
+```bash
+opencode-jupiter          # extra arguments go to opencode: -c continues the last session
+```
+
+`opencode-jupiter` (`modules/opencode-jupiter`, on callisto via `home/linux`)
+decrypts the password with the local age key at launch and runs
+`opencode --server https://code.jupiter.vezzalini.org` with it; the password is
+never exported in the shell.
+
+**Browser or the opencode app**: pair once per browser. On jupiter:
 
 ```bash
 opencode pair --url https://code.jupiter.vezzalini.org
 ```
 
-It prints a one-time link (and a QR code for the phone) valid for 5 minutes;
-open it in the browser that should get access. Never use `--remote`: it exposes
-the server to the internet through opencode's tunnel.
+It prints a one-time link (and a QR code for the app) valid for 5 minutes; the
+browser keeps a session cookie for 30 days. Never use `--remote`: it exposes the
+server to the internet through opencode's tunnel.
+
+**On jupiter itself** (e.g. in a herdr pane): plain `opencode` attaches to the
+same server.
+
+Ignore `opencode machine add`: that is an experimental feature for linking
+another computer as a place for tools to run, not for clients.
+
+**Changing the password**: `scripts/set-secret.sh jupiter opencode-server-password`,
+deploy, then `systemctl --user restart opencode` on jupiter (the unit never
+restarts by itself; this ends running sessions and signs browsers out).
 
 ## 2. Maintenance
 

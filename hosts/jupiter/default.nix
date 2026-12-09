@@ -35,7 +35,16 @@
     secrets."deepseek-api-key".owner = username;
     secrets."venice-api-key".owner = username;
     secrets."openrouter-api-key".owner = username;
+    # opencode server password, for terminal clients on other machines
+    # (modules/opencode-server, docs/wiki/jupiter-opencode.md)
+    secrets."opencode-server-password" = { };
+    templates."opencode-server.env" = {
+      owner = username;
+      content = "OPENCODE_PASSWORD=${config.sops.placeholder."opencode-server-password"}\n";
+    };
   };
+  home-manager.users.${username}.services.opencode-server.environmentFile =
+    config.sops.templates."opencode-server.env".path;
 
   # HTTPS for every web UI: <name>.jupiter.vezzalini.org, nginx + one wildcard
   # Let's Encrypt certificate via Cloudflare DNS-01, all declared here

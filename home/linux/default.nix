@@ -17,6 +17,8 @@
     ../../modules/mako
     ../../modules/nautilus
     ../../modules/opencode
+    # `opencode-jupiter`: the terminal UI against jupiter's opencode server
+    ../../modules/opencode-jupiter
     ../../modules/spotifast
     ../../modules/udiskie
     ../../modules/vscodium
