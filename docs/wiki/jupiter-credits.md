@@ -39,6 +39,13 @@ Answers are cached for one minute, so reloading does not hammer the providers.
 | Venice | `GET https://api.venice.ai/api/v1/billing/balance` | USD, DIEM of the current epoch, bundled and earned credits (the ones the account has) |
 | OpenRouter | `GET https://openrouter.ai/api/v1/credits`, else `/api/v1/key` | see below |
 
+**Venice needs an Admin key for the balance**: an inference key (the one the
+chat uses) gets `HTTP 401`. The page uses `venice-admin-api-key` (Venice →
+Settings → API → new key, type Admin), stored with
+`scripts/set-secret.sh jupiter venice-admin-api-key`. An Admin key can manage
+the account's keys, so only this service gets it; everything else keeps
+`venice-api-key`.
+
 **OpenRouter needs a management key for the account balance.** With the normal
 API key the page only says what that key has spent (and what is left of its
 limit, if it has one). To see the balance:
@@ -66,5 +73,5 @@ curl -s http://127.0.0.1:8091/balances | jq
 ```
 
 A provider that cannot be read shows the reason on the page instead of a
-number (`HTTP 401`: the key is wrong or was revoked; `HTTP 403` on Venice: the
+number (`HTTP 401`: the key is wrong or was revoked, or on Venice is not an Admin key; `HTTP 403` on Venice: the
 key is restricted to other IP addresses).

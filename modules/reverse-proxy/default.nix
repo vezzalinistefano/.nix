@@ -10,6 +10,7 @@
 #     domain = "jupiter.example.org";
 #     acmeEmail = "me@example.org";
 #     hosts.chat.upstream = "http://127.0.0.1:8080";   # → https://chat.jupiter.example.org
+#     hosts."@".upstream = "http://127.0.0.1:8082";    # → https://jupiter.example.org
 #   };
 #
 # The Cloudflare API token (Edit zone DNS, limited to the zone) is a sops secret
@@ -57,7 +58,10 @@ in
 
     hosts = lib.mkOption {
       default = { };
-      description = "Virtual hosts: <name> becomes https://<name>.<domain>.";
+      description = ''
+        Virtual hosts: <name> becomes https://<name>.<domain>; the name "@" is the
+        bare domain itself.
+      '';
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
@@ -128,7 +132,7 @@ in
       }
       // lib.mapAttrs' (
         name: h:
-        lib.nameValuePair "${name}.${cfg.domain}" {
+        lib.nameValuePair (if name == "@" then cfg.domain else "${name}.${cfg.domain}") {
           useACMEHost = cfg.domain;
           forceSSL = true;
           http2 = true;

@@ -24,5 +24,21 @@
     "tag": "0.19.0",
     "digest": "sha256:7573ee1240e3d175b768beeb5d93cd9448e55a3533739a3f12777d32e7b23fd3",
     "usedBy": "modules/llm-chat"
+  },
+  "n8n-sandbox": {
+    "image": "ghcr.io/n8n-io/n8n-sandbox-service-api",
+    "tag": "1.18.1",
+    "digest": "sha256:153d878573809d20e6e70b4b34f39fccc64fb8a4e8d1a32de3b1b13a9efe9e1e",
+    "also": {
+      "runner": {
+        "image": "ghcr.io/n8n-io/n8n-sandbox-service-runner-dind",
+        "digest": "sha256:de9d77c3438900c35a77399b43fd788a28c8015caf9c6f3ba26bd9afc0d1c08f"
+      },
+      "sandbox": {
+        "image": "ghcr.io/n8n-io/n8n-sandbox-service-sandbox",
+        "digest": "sha256:c8d26dc6f9b66c06f3e6b32d66a3c2d13bf595b9eb3592181d7f9ef54b4464be"
+      }
+    },
+    "usedBy": "modules/n8n"
   }
 }

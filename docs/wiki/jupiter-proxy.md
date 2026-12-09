@@ -72,8 +72,10 @@ internet, unaffected). If an order fails with "time limit exceeded" or
    services.reverse-proxy.hosts.<name>.upstream = "http://127.0.0.1:<port>";
    ```
    Options per host: `websockets` (default on), `maxBodySize` (default `100m`).
+   The name `"@"` is the bare domain (`https://jupiter.vezzalini.org`, the home page).
 3. Deploy. No DNS or certificate change: the wildcard covers it.
-4. Add a row to the table at the top of this page.
+4. Add a row to the table at the top of this page, and the service to the home
+   page ([jupiter-home.md](jupiter-home.md)).
 
 ## 3. Maintenance
 

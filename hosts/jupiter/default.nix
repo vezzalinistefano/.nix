@@ -16,6 +16,8 @@
     inputs.sops-nix.nixosModules.sops
     ./disko.nix
     ./hardware-configuration.nix
+    # The home page at https://jupiter.vezzalini.org
+    ./homepage.nix
     ../../modules/ai-credits
     ../../modules/llm-chat
     ../../modules/n8n
@@ -73,6 +75,21 @@
   services.n8n-container = {
     enable = true;
     url = "https://n8n.${config.services.reverse-proxy.domain}";
+    # n8n Assistant's code sandbox (privileged runner, see the module)
+    sandbox.enable = true;
+    # n8n Assistant's default model: DeepSeek V4.1 Flash on Venice
+    assistant = {
+      url = "https://api.venice.ai/api/v1";
+      model = "deepseek-v4-1-flash";
+      keySecret = "venice-api-key";
+    };
+    # Web search for n8n Assistant: the chat's SearXNG, on its network
+    extraNetworks = [ "llm-chat" ];
+    searxngUrl = "http://searxng:8080";
+  };
+  systemd.services."podman-n8n" = {
+    requires = [ "podman-network-llm-chat.service" ];
+    after = [ "podman-network-llm-chat.service" ];
   };
 
   # Browser chat with the providers above, at https://chat.jupiter.vezzalini.org
@@ -133,7 +150,9 @@
       {
         name = "Venice";
         kind = "venice";
-        keySecret = "venice-api-key";
+        # The balance needs an Admin key (an inference key gets HTTP 401). It can
+        # manage the account's keys, so only this service gets it.
+        keySecret = "venice-admin-api-key";
       }
       {
         name = "OpenRouter";

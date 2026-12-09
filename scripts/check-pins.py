@@ -16,6 +16,9 @@ projects that tag every build as <date>-<commit> (SearXNG: 2026.12.6-410179429)
 are compared by the date part, and only against tags of the same shape. An OCI pin
 may also set "track" to a channel tag (n8n: "stable"; its higher numbers can be
 betas): then the newest version is the one whose digest equals that channel's.
+Images released together under one version (the n8n sandbox service: api, runner,
+sandbox) are one pin: "also" lists the others, each with its own image and digest;
+they take the main image's tag, and an update moves all of them in the same PR.
 nixpkgs packages are not pins: the weekly flake.lock PR moves them.
 """
 
@@ -130,6 +133,11 @@ def apply(name: str):
         if not new_digest.startswith("sha256:"):
             sys.exit(f"{name}: unexpected digest {new_digest!r}")
         pins[name].update(tag=u["latest"], digest=new_digest)
+        for part, other in pins[name].get("also", {}).items():
+            other_digest = digest(other["image"], u["latest"])
+            if not other_digest.startswith("sha256:"):
+                sys.exit(f"{name}/{part}: no {u['latest']} for {other['image']}")
+            other["digest"] = other_digest
         OCI_FILE.write_text(json.dumps(pins, indent=2) + "\n")
     else:
         text = FLAKE.read_text()
