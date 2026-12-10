@@ -111,5 +111,16 @@ for u in herdr opencode; do
   fi
 done
 
+# 13. Tailscale (remote access, docs/wiki/jupiter-remote-access.md); skipped where not set up
+if command -v tailscale >/dev/null; then
+  if ! tailscale status --peers=false >/dev/null 2>&1; then
+    fail "tailscale not connected (sudo tailscale login; journalctl -u tailscaled -e)"
+  elif ! tailscale status --json 2>/dev/null | grep -q '"PrimaryRoutes"'; then
+    warn "tailscale connected but no route serving: approve it in the admin console"
+  else
+    ok "tailscale connected, route served"
+  fi
+fi
+
 exit $worst
 REMOTE

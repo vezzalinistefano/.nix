@@ -3,7 +3,8 @@
 Every web UI on jupiter is served as `https://<name>.jupiter.vezzalini.org` by
 nginx, with one wildcard Let's Encrypt certificate obtained through a Cloudflare
 DNS-01 challenge. Hosts and certificate are plain NixOS config: no admin UI, no
-database. LAN only: nothing is forwarded from the router.
+database. Nothing is forwarded from the router: on the LAN, or from anywhere
+through Tailscale ([jupiter-remote-access.md](jupiter-remote-access.md)).
 
 | Name | Goes to | Notes |
 | --- | --- | --- |

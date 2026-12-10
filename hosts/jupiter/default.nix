@@ -189,6 +189,24 @@
     };
   };
 
+  # Remote access through Tailscale (docs/wiki/jupiter-remote-access.md). jupiter
+  # advertises its own LAN address as a /32 route, so the existing names
+  # (*.jupiter.vezzalini.org → 192.168.8.182 in public DNS), the certificate and
+  # SSH work unchanged from any device on the tailnet, at home or away. Nothing
+  # is opened on the router. One-time: `sudo tailscale login`, then approve the
+  # route and disable key expiry for jupiter in the admin console.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    # IP forwarding, so tailscaled does not warn about the advertised route
+    useRoutingFeatures = "server";
+    extraSetFlags = [
+      "--advertise-routes=192.168.8.182/32"
+      # jupiter needs no tailnet names; keep its DNS as the LAN gives it
+      "--accept-dns=false"
+    ];
+  };
+
   time.timeZone = "Europe/Rome";
   i18n.defaultLocale = "en_US.UTF-8";
   console.keyMap = "it";

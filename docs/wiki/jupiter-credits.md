@@ -5,8 +5,9 @@ and OpenRouter, read live from each provider's balance API. The same numbers
 are a tool in the chat: ask any model "how much credit do I have left?"
 ([jupiter-chat.md §3](jupiter-chat.md#3-what-the-models-can-do)).
 
-LAN only, like every web UI on jupiter, and **without a login**: the page shows
-amounts, never keys.
+Private like every web UI on jupiter (the LAN, or your devices through Tailscale:
+[jupiter-remote-access.md](jupiter-remote-access.md)) and **without a login**: the
+page shows amounts, never keys.
 
 ## 0. How it is built
 

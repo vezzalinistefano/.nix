@@ -1,7 +1,8 @@
 # n8n on jupiter
 
-Workflow automation at **<https://n8n.jupiter.vezzalini.org>** (LAN only, through
-nginx: [jupiter-proxy.md](jupiter-proxy.md)).
+Workflow automation at **<https://n8n.jupiter.vezzalini.org>** (through nginx:
+[jupiter-proxy.md](jupiter-proxy.md); on the LAN, or from your devices through
+Tailscale: [jupiter-remote-access.md](jupiter-remote-access.md)).
 
 ## 0. How it is built
 
@@ -36,7 +37,7 @@ do it right after the deploy). Telemetry, version notifications and the
 onboarding survey are off.
 
 Webhooks get `https://n8n.jupiter.vezzalini.org/webhook/...` URLs: reachable on
-the LAN only. A service on the internet calling a webhook needs a tunnel or a
+the LAN and the tailnet only. A service on the internet calling a webhook needs a tunnel or a
 port forward, which is not set up.
 
 ## 2. n8n Assistant and its sandbox

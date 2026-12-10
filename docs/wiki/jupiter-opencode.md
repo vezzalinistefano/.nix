@@ -27,6 +27,10 @@ sessions; a new opencode takes over at the next reboot or with
 
 ## 1. Connecting
 
+Everything below works at home and, through Tailscale, from any network:
+callisto and the phone are on the tailnet
+([jupiter-remote-access.md](jupiter-remote-access.md)).
+
 The server has a password (`opencode-server-password` in `secrets/jupiter.yaml`,
 given to the service as `OPENCODE_PASSWORD` through a sops-rendered env file).
 The API answers 401 without it.
@@ -63,7 +67,22 @@ another computer as a place for tools to run, not for clients.
 deploy, then `systemctl --user restart opencode` on jupiter (the unit never
 restarts by itself; this ends running sessions and signs browsers out).
 
-## 2. Maintenance
+## 2. Repositories
+
+Repositories live **on jupiter**, not on the client. The server keeps only
+sessions (in `~/.local/share/opencode`). Each session belongs to a directory on
+jupiter, and the agent reads, edits and runs commands there. A client
+(browser, app, `opencode-jupiter`) only shows the session.
+
+- Clone into one place, e.g. `~/src/<repo>`, and open projects from there.
+- jupiter needs its own git credentials to push: an SSH key on GitHub, limited
+  to the repos agents should touch. jupiter is personal like callisto, so no work repos.
+- Move work between machines with git (push on jupiter, pull on the laptop),
+  never by syncing folders.
+- jupiter's home is **not backed up** (the restic backup is callisto's):
+  unpushed work exists only there.
+
+## 3. Maintenance
 
 ```bash
 systemctl --user status opencode        # on jupiter; the health check flags it if stopped

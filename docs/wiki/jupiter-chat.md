@@ -1,6 +1,7 @@
 # Chat with the LLM providers on jupiter (Open WebUI)
 
-jupiter runs [Open WebUI](https://openwebui.com): a browser chat, on the LAN only,
+jupiter runs [Open WebUI](https://openwebui.com): a browser chat, private (the LAN, or
+your devices through Tailscale: [jupiter-remote-access.md](jupiter-remote-access.md)),
 with every model of DeepSeek, Venice and OpenRouter in one model picker; Venice's
 default model is preselected. The models can search the web, run code in a
 sandbox, make images, remember things about you and tell how much credit is

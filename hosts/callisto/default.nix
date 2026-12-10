@@ -155,6 +155,23 @@
     };
   };
 
+  # Tailscale client: reaches jupiter's LAN address (and so every
+  # *.jupiter.vezzalini.org name and `ssh sv@jupiter.vezzalini.org`) from any
+  # network through the route jupiter advertises. docs/wiki/jupiter-remote-access.md
+  # One-time: `sudo tailscale login`.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    # Loose reverse-path filtering, needed to accept subnet routes
+    useRoutingFeatures = "client";
+    extraSetFlags = [
+      "--accept-routes"
+      # No MagicDNS: callisto has no systemd-resolved, and tailscaled would fight
+      # NetworkManager over /etc/resolv.conf. Public DNS already resolves jupiter.
+      "--accept-dns=false"
+    ];
+  };
+
   # Desktop: Hyprland here, its configuration in modules/hyprland (home-manager)
   programs.hyprland.enable = true;
 
