@@ -11,6 +11,7 @@ The general rule for any new package or service (native, pinned container or pin
 | CLI tool in nixpkgs | home-manager package or module | `ripgrep`, `lazygit` | `home/common/default.nix` or `modules/<tool>/default.nix` |
 | GUI app in nixpkgs **and** as a Homebrew cask | switchable app (nix or Homebrew per host) | spotify, brave, slack, raycast, sioyek, signal | `modules/<app>/{app,default,darwin}.nix` |
 | GUI app only as a cask in the main Homebrew tap | cask in `homebrew.nix`, config in a module if needed | `linearmouse`, `claude` | `hosts/common/homebrew.nix` (+ `modules/linearmouse`) |
+| Same, but the app deserves its own notes or may get configuration later | small darwin module declaring the cask | Wispr Flow | `modules/wispr-flow/darwin.nix` |
 | GUI app only in a **third-party tap** | small darwin module declaring tap + cask | Spotifast (`crmne/tap`) | `modules/spotifast/darwin.nix` |
 | Brew formula not in nixpkgs, or one that must link against Homebrew | `homebrew.brews` | `libpq` | `hosts/common/homebrew.nix` |
 
@@ -67,6 +68,14 @@ On Linux there is no cask, so `modules/spotifast/default.nix` builds that same f
 - Native Rust Spotify client, no browser engine. Playback needs Spotify **Premium**.
 - First launch: create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) with redirect URI `http://127.0.0.1:8989/login` and **Web API** ticked, then paste the Client ID into Spotifast.
 - It is installed next to the regular `spotify` app, not instead of it. It appears as a Spotify Connect device named **Spotifast**.
+
+### Wispr Flow notes
+
+- Voice dictation with AI editing ([wisprflow.ai](https://wisprflow.ai)). Cask `wispr-flow` from the main Homebrew tap, declared in `modules/wispr-flow/darwin.nix` and imported in `hosts/common/default.nix`, so every Mac gets it. The module has no tap line because the cask is in the main tap.
+- **Macs only.** There is no Linux build (checked 2026-12-03: the downloads page only offers a "Vote to build for Linux" button), so it is not on callisto or jupiter.
+- Cloud service: it needs a Wispr account, and what you dictate is processed on Wispr's servers. Keep that in mind on a work Mac.
+- First launch: sign in, then grant **Microphone** and **Accessibility** in System Settings > Privacy & Security. macOS does not let nix-darwin grant these.
+- Settings (hotkey, dictionary, snippets) live in the app and the account, not in this repo. The app updates itself.
 
 ## 4. Updating
 

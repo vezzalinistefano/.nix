@@ -21,6 +21,7 @@
     ../../modules/telegram-desktop/darwin.nix
     ../../modules/thunderbird/darwin.nix
     ../../modules/utm/darwin.nix
+    ../../modules/wispr-flow/darwin.nix
   ];
 
   # enable flakes globally
@@ -44,6 +45,7 @@
 
   nix.package = pkgs.nix;
 
+  # The database comes from the nix-index-database flake input (see flake.nix)
   programs.nix-index.enable = true;
 
   # boot.loader.grub.configurationLimit = 10;
@@ -57,12 +59,8 @@
   # https://nixos.org/manual/nix/stable/command-ref/conf-file.html#conf-auto-optimise-store
   nix.optimise.automatic = true;
 
-  # Firewall on, but not blocking incoming traffic outright: sshd (when enabled) and
-  # mDNS/AirDrop keep working, unsigned daemons have to ask
-  networking.applicationFirewall = {
-    enable = true;
-    blockAllIncoming = false;
-  };
+  # The application firewall is not set here: these Macs are managed, and MDM owns it
+  # (socketfilterfw refuses changes with "cannot be modified ... on managed Mac computers").
 
   # Add ability to used TouchID for sudo authentication
   security.pam.services.sudo_local = {

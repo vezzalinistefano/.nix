@@ -34,6 +34,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Prebuilt, weekly nix-index database: programs.nix-index alone never builds one, so
+    # the shell's command-not-found handler failed on a missing ~/.cache/nix-index/files
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Declarative disk partitioning, used by nixos-anywhere to install NixOS hosts remotely
     disko = {
       url = "github:nix-community/disko";
@@ -103,6 +110,7 @@
           inherit system;
           modules = [
             ./hosts/${hostname}
+            inputs.nix-index-database.darwinModules.nix-index
             home-manager.darwinModules.home-manager
             {
               home-manager.useUserPackages = true;
