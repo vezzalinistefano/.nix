@@ -4,7 +4,7 @@
   imports = [
     ../../modules/brave
     ../../modules/dbeaver
-    ../../modules/gemini-cli
+    ../../modules/antigravity-cli
     ../../modules/linearmouse
     ../../modules/pam-reattach
     ../../modules/pinentry-mac
