@@ -62,7 +62,11 @@
   home = {
     # username and homeDirectory come from the host's users.users.<name>;
     # stateVersion is set per platform (home/darwin, home/linux)
-    sessionPath = [ "$HOME/.local/bin" ];
+    # go install puts binaries in $GOPATH/bin ($HOME/go on every host)
+    sessionPath = [
+      "$HOME/.local/bin"
+      "$HOME/go/bin"
+    ];
     sessionVariables.GHQ_ROOT = "$HOME/projects"; # ghq root (juno lives here)
   };
 

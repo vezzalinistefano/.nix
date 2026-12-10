@@ -203,6 +203,12 @@ nix eval --raw .#nixosConfigurations.jupiter.config.system.build.toplevel.drvPat
 
 Modules imported by `home/common` must work on both macOS and Linux; put platform-specific ones in `home/darwin`, `home/linux` (desktop) or `home/server` (headless).
 
+## Adding Software
+Every time the user asks to add a software (package, app or tool):
+1. **Ask on which systems** it should go (the Macs, callisto, jupiter) before editing anything.
+2. **Suggest the best and most suitable configuration**, not just a bare package: where it belongs (`home/common`, `home/darwin`, `home/linux`, `home/server`, `home/work`, its own module in `modules/`, or a switchable app) and which settings are worth having (prefer a native `programs.*`/`services.*` module when one exists). Let the user confirm.
+3. **Run a wiki ingest and lint** on `docs/wiki/` after the change (the `llm-wiki` skill), so the wiki stays in sync with the configuration.
+
 ## Adding a Host
 See `docs/wiki/new-host-setup.md` (and `docs/wiki/managing-apps.md` for installing and updating apps). In short: create `hosts/<HOSTNAME>/default.nix` (imports `../common`, sets `networking.hostName`) and add `"<HOSTNAME>" = mkDarwinHost { hostname = "<HOSTNAME>"; };` to `flake.nix`.
 
