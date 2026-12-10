@@ -28,8 +28,10 @@ every pair actually rendered on screen clears it:
 - every accent as text on the bar background and on the bar pills,
 - the inverse pills: clock (`base0D`), urgent (`base08`), active workspace (`base0E`).
 
-`base03` is a background-tier colour (borders, disabled states, terminal "bright black") and is
-intentionally not used as text anywhere.
+`base03` is a background-tier colour (borders, disabled states) and is intentionally not used
+as text anywhere. Stylix maps terminal "bright black" to it, which TUIs (Claude Code, opencode)
+use for secondary text, so `modules/alacritty` overrides bright black to `base04` and pins
+Alacritty's `dim` colours to the AAA set (its default darkens dim text to 2/3, below 7:1).
 
 Check it locally (also runs in CI as `checks.contrast`):
 
@@ -44,8 +46,9 @@ The check fails below 7.0, so change a palette value until it passes. When addin
 only use `base04`/`base05` (or an accent that passes the checker) for text; colour pairs are
 listed in `PAIRS` in the script.
 
-**Caveat — translucency.** The guarantee is for solid colours. The terminal runs at 90%
-opacity and the bar pills use alpha, so over a bright wallpaper the *effective* contrast can dip
+**Caveat — translucency.** The guarantee is for solid colours. Alacritty is opaque (it forces
+`window.opacity = 1.0`, uses Atkinson Hyperlegible Mono as `AtkynsonMono Nerd Font` at 15 pt);
+the other terminals run at 90% opacity and the bar pills use alpha, so over a bright wallpaper the *effective* contrast can dip
 below 7:1. Set `stylix.opacity.terminal = 1.0` (and drop the `alpha()` calls in
 `modules/waybar/default.nix`) for a strict guarantee.
 

@@ -8,6 +8,10 @@
 {
   imports = [ inputs.stylix.homeModules.stylix ];
   stylix.enable = true;
+  # Stylix master still declares release 26.11 while nixpkgs and home-manager unstable
+  # are 27.05, so its release check warns on every build. Remove this once
+  # stylix/release.nix in the locked input says 27.05.
+  stylix.enableReleaseChecks = false;
 
   # SVAAA: neutral near-black/off-white base16 schemes, every text pair the
   # desktop uses is AAA (7:1) as solid colours; the check lives in
