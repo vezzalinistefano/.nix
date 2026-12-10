@@ -111,7 +111,18 @@ let
     '';
   };
 
-  # Grow the collection: wallpaper-fetch "cyberpunk anime girl" 10
+  # Grow the collection: wallpaper-fetch "snowy mountains" 10
+  #
+  # Defaults stay away from the pin-up look: general/digital art instead of the
+  # anime category (which even at purity=100 is mostly blushing girls in lingerie),
+  # most-favourited-of-the-hotlist sorted, 16:9, full HD at least.
+  #
+  #   -c categories  Wallhaven bitmask General/Anime/People: 100 general (default),
+  #                  010 anime, 001 people, 101 general+people, 110 general+anime
+  #   -p purity      100 safe (default), 110 safe+sketchy, 111 everything,
+  #                  010 sketchy, 001 nsfw
+  #   -s sorting     toplist (default), favorites, hot, views, random, date_added
+  #   -r topRange    toplist window, default 3M (1d, 1w, 1M, 3M, 6M, 1y)
   fetch = pkgs.writeShellApplication {
     name = "wallpaper-fetch";
     runtimeInputs = [
@@ -120,13 +131,41 @@ let
     ];
     text = ''
       dir=${lib.escapeShellArg dir}
-      query="''${1:?usage: wallpaper-fetch <search terms> [count]}"
+      categories=100
+      purity=100
+      sorting=toplist
+      topRange=3M
+
+      usage() {
+        echo "usage: wallpaper-fetch [-c categories] [-p purity] [-s sorting] [-r topRange] <search terms> [count]" >&2
+      }
+
+      while getopts ':c:p:s:r:' opt; do
+        case "$opt" in
+          c) categories=$OPTARG ;;
+          p) purity=$OPTARG ;;
+          s) sorting=$OPTARG ;;
+          r) topRange=$OPTARG ;;
+          *) usage; exit 1 ;;
+        esac
+      done
+      shift $((OPTIND - 1))
+
+      query="''${1:-}"
+      if [ -z "$query" ]; then
+        usage
+        exit 1
+      fi
       count="''${2:-8}"
 
+      url="https://wallhaven.cc/api/v1/search?categories=$categories&purity=$purity"
+      [ "$sorting" = toplist ] && url="$url&topRange=$topRange"
+      url="$url&sorting=$sorting"
+
+      echo "wallpaper-fetch: $query (categories=$categories purity=$purity sorting=$sorting)"
       mkdir -p "$dir"
-      # Wallhaven, safe-for-work only, anime category, 16:9 at least full HD
       encoded=$(jq -rn --arg q "$query" '$q|@uri')
-      curl -sf "https://wallhaven.cc/api/v1/search?q=$encoded&categories=010&purity=100&sorting=favorites&atleast=1920x1080&ratios=16x9" \
+      curl -sf "$url&q=$encoded&atleast=1920x1080&ratios=16x9" \
         | jq -r --argjson n "$count" '.data[:$n][] | .path' \
         | while read -r url; do
             echo "-> ''${url##*/}"
