@@ -111,6 +111,52 @@ let
     '';
   };
 
+  # Browse the folder and pick one: wallpaper-pick (Super+Shift+W). Images that were
+  # quarantined into _out/ stay listed and move back into rotation when picked.
+  pick = pkgs.writeShellApplication {
+    name = "wallpaper-pick";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.fuzzel
+      apply
+    ];
+    text = ''
+      dir=${lib.escapeShellArg dir}
+      cache="''${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
+
+      shopt -s nullglob nocaseglob
+      list=()
+      for f in "$dir"/*.jpg "$dir"/*.jpeg "$dir"/*.png "$dir"/*.webp "$dir"/*.gif \
+        "$dir"/_out/*.jpg "$dir"/_out/*.jpeg "$dir"/_out/*.png "$dir"/_out/*.webp "$dir"/_out/*.gif; do
+        list+=("''${f#"$dir"/}")
+      done
+      if [ "''${#list[@]}" -eq 0 ]; then
+        echo "wallpaper-pick: no images in $dir" >&2
+        exit 1
+      fi
+
+      choice=$(printf '%s\n' "''${list[@]}" | fuzzel --dmenu --prompt 'wallpaper> ' --width 50) || exit 0
+      [ -n "$choice" ] || exit 0
+
+      case "$choice" in
+        _out/*)
+          mv "$dir/$choice" "$dir/"
+          choice="''${choice#_out/}"
+          ;;
+      esac
+
+      file="$dir/$choice"
+      if [ ! -f "$file" ]; then
+        echo "wallpaper-pick: $file is gone" >&2
+        exit 1
+      fi
+
+      mkdir -p "$(dirname "$cache")"
+      printf '%s\n' "$file" > "$cache"
+      exec wallpaper-apply
+    '';
+  };
+
   # Grow the collection: wallpaper-fetch "snowy mountains" 10
   #
   # Defaults stay away from the pin-up look: general/digital art instead of the
@@ -224,6 +270,7 @@ in
 
   home.packages = [
     next
+    pick
     fetch
   ];
 }
