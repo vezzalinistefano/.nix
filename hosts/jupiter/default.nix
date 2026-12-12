@@ -208,6 +208,9 @@
   };
 
   time.timeZone = "Europe/Rome";
+  # Containers start in UTC; give every podman container the host's zone, so code
+  # run by the chat models (Open Terminal) and n8n's sandbox sees local time
+  virtualisation.containers.containersConf.settings.containers.tz = "local";
   i18n.defaultLocale = "en_US.UTF-8";
   console.keyMap = "it";
 
