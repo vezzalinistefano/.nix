@@ -17,7 +17,7 @@
       input-field = {
         size = "300, 40";
         outline_thickness = 1;
-        rounding = 10;
+        rounding = 0;
         fade_on_empty = false;
         placeholder_text = lib.mkIf osConfig.services.fingerprint-auth.enable "fingerprint or password";
       };

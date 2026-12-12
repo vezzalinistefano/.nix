@@ -112,14 +112,17 @@ echo "use flake" > .envrc && direnv allow
 ## Styling and Theming
 
 ### Stylix Configuration (`modules/stylix/default.nix`)
-- Custom base16 schemes in `modules/stylix/schemes/`: SVAAA-Dark (default everywhere) and
-  SVAAA-Light (callisto, via the `light` specialisation). Every text pair the desktop uses
+- Base16 mappings of the Modus themes (protesilaos/modus-themes) in `modules/stylix/schemes/`:
+  Modus Vivendi (default everywhere) and Modus Operandi (callisto, via the `light`
+  specialisation). Text against the main background
   is WCAG AAA (7:1); `scripts/check-aaa-contrast.py` verifies it and `checks.contrast` gates CI
 - See `docs/wiki/theming.md` for the palettes, checks, the light/dark switch and the wallpaper rotation
 - Font stack:
-  - Monospace: Hack Nerd Font
-  - Sans-serif: IBM Plex Sans Arabic
-  - Serif: DejaVu Serif
+  - Monospace: Aporetic Sans Mono
+  - Sans-serif: Aporetic Sans
+  - Serif: Aporetic Serif
+  - All from `pkgs.aporetic` (free, OFL). No Nerd Fonts: the bar, tmux, starship
+    (plain-text-symbols preset) and Neovim use text, not glyphs
 - Terminal opacity: 90%
 - Nixvim theming disabled (uses custom gruvbox)
 

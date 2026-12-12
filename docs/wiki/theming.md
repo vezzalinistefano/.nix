@@ -1,4 +1,4 @@
-# Theming (WCAG AAA dark + light)
+# Theming (Modus: WCAG AAA dark + light)
 
 **ABOUTME:** The two base16 schemes behind stylix, the contrast guarantee, how to switch
 the desktop between dark and light on callisto, and how wallpapers are picked and rotated.
@@ -7,26 +7,50 @@ the desktop between dark and light on callisto, and how wallpapers are picked an
 
 | File | Variant | Used by |
 | --- | --- | --- |
-| `modules/stylix/schemes/svn-aaa-dark.yaml` | dark | every host (default) |
-| `modules/stylix/schemes/svn-aaa-light.yaml` | light | callisto, `light` specialisation |
+| `modules/stylix/schemes/modus-vivendi.yaml` | dark | every host (default) |
+| `modules/stylix/schemes/modus-operandi.yaml` | light | callisto, `light` specialisation |
 
 They are plain base16 YAML files in the same nested format as `pkgs.base16-schemes`, so they
 feed stylix like any upstream theme (`modules/stylix/default.nix` points `base16Scheme` at the
 dark one with `lib.mkDefault`). Everything stylix themes follows automatically: Hyprland, waybar,
 mako, hyprlock, GTK/Qt, terminals, bat, btop…
 
-Design: a cool near-black background with light text (dark) and an off-white background with
-dark text (light). Accents are muted on purpose — on a light background a saturated colour
-cannot reach 7:1, so the light accents are deep teal/forest/plum/navy/olive.
+The colours are Protesilaos Stavrou's [Modus themes](https://github.com/protesilaos/modus-themes),
+copied verbatim from the `modus-themes-vivendi-palette` and `modus-themes-operandi-palette`
+constants in `modus-themes.el` and mapped onto base16:
+
+| base16 | Modus name | Vivendi | Operandi |
+| --- | --- | --- | --- |
+| base00 | bg-main | `#000000` | `#ffffff` |
+| base01 | bg-dim | `#1e1e1e` | `#f2f2f2` |
+| base02 | bg-inactive | `#303030` | `#e0e0e0` |
+| base03 | border | `#646464` | `#9f9f9f` |
+| base04 | fg-dim | `#989898` | `#595959` |
+| base05–07 | fg-main | `#ffffff` | `#000000` |
+| base08 | red | `#ff5f59` | `#a60000` |
+| base09 | yellow-warmer | `#fec43f` | `#884900` |
+| base0A | yellow | `#d0bc00` | `#6f5500` |
+| base0B | green | `#44bc44` | `#006800` |
+| base0C | cyan | `#00d3d0` | `#005e8b` |
+| base0D | blue-warmer | `#79a8ff` | `#3548cf` |
+| base0E | magenta-cooler | `#b6a0ff` | `#531ab6` |
+| base0F | rust | `#db7b5f` | `#8a290f` |
+
+The shapes follow the same idea: square corners and no shadows in Hyprland, mako, hyprlock and
+fuzzel, and a flat waybar strip with text labels instead of icons.
 
 ## The AAA guarantee
 
 WCAG AAA asks for a contrast ratio of at least **7:1** for normal text. The palettes are chosen so
 every pair actually rendered on screen clears it:
 
-- primary/secondary text on the three background tiers,
-- every accent as text on the bar background and on the bar pills,
-- the inverse pills: clock (`base0D`), urgent (`base08`), active workspace (`base0E`).
+- main text (`base05`) on the three background tiers,
+- dim text (`base04`) and every accent as text on `base00`,
+- the inverse blocks: urgent (`base08`), active workspace (`base0D`), and `base0E`.
+
+Modus only promises 7:1 against `bg-main`: its accents and `fg-dim` drop to 5.5–6.8:1 on
+`bg-dim` (`base01`). The checker therefore tests them on `base00` only, and the bar draws
+everything on `base00`. Do not put accent or dim text on `base01`/`base02`.
 
 `base03` is a background-tier colour (borders, disabled states) and is intentionally not used
 as text anywhere. Stylix maps terminal "bright black" to it, which TUIs (Claude Code, opencode)
@@ -47,10 +71,9 @@ only use `base04`/`base05` (or an accent that passes the checker) for text; colo
 listed in `PAIRS` in the script.
 
 **Caveat — translucency.** The guarantee is for solid colours. Alacritty is opaque (it forces
-`window.opacity = 1.0`, uses Atkinson Hyperlegible Mono as `AtkynsonMono Nerd Font` at 15 pt);
-the other terminals run at 90% opacity and the bar pills use alpha, so over a bright wallpaper the *effective* contrast can dip
-below 7:1. Set `stylix.opacity.terminal = 1.0` (and drop the `alpha()` calls in
-`modules/waybar/default.nix`) for a strict guarantee.
+`window.opacity = 1.0`, and uses the shared monospace font at 15 pt);
+the other terminals run at 90% opacity, so over a bright wallpaper the *effective* contrast can
+dip below 7:1. Set `stylix.opacity.terminal = 1.0` for a strict guarantee. The bar is opaque.
 
 ## Switching dark ↔ light on callisto
 
@@ -64,7 +87,7 @@ sudo /run/current-system/bin/switch-to-configuration switch                     
 ```
 
 dconf's `color-scheme` follows `stylix.polarity`, so GTK apps and websites flip too. The Macs
-have no specialisation mechanism: they stay on SVAAA-Dark.
+have no specialisation mechanism: they stay on Modus Vivendi.
 
 Wallpapers are independent of the scheme; see [Wallpapers](#wallpapers) for the rotation and
 the contrast caveat.
@@ -107,10 +130,30 @@ image on `monitoradded`.
 Keep at least one light-ish image in the folder: the 7:1 guarantee covers solid colours, not
 text drawn over art, and the light variant looks wrong against dark art.
 
-## Waybar icons
+## Fonts
 
-The bar uses Material Design glyphs from Hack Nerd Font (resolved from Nerd Fonts'
-`glyphnames.json`, cmap-verified): wi-fi/ethernet/offline, volume/muted, brightness, battery,
-charging, and play/pause for the MPRIS module. The glyph characters live in the `format`
-strings in `modules/waybar/default.nix`. The muted volume icon uses `base04`: the dimmer
-`base03` cannot reach 7:1 on the pills.
+One family everywhere: [Aporetic](https://github.com/protesilaos/aporetic), Protesilaos
+Stavrou's Iosevka build made to go with Modus. It's free (SIL OFL) and in nixpkgs
+(`pkgs.aporetic`).
+
+| stylix slot | Family | Size |
+| --- | --- | --- |
+| monospace (terminals, editor) | Aporetic Sans Mono | 12 pt (Alacritty 15 pt) |
+| sansSerif (bar, GTK/Qt, fuzzel) | Aporetic Sans | 11 pt (9 pt on macOS) |
+| serif | Aporetic Serif | — |
+| emoji | Noto Color Emoji / Apple Color Emoji | — |
+
+Notifications (mako) use Aporetic Sans at 13 pt. Aporetic has no Nerd Font glyphs and nothing
+depends on them: waybar and tmux use text labels, starship loads its `plain-text-symbols`
+preset, Neovim's lualine shows `E W I H` and `LSP:`, and `mini.icons` is set to
+its `ascii` style (`modules/nixvim/plugins/mini.nix`). If a tool ever needs icons again, add `nerd-fonts.symbols-only` as a fallback
+font rather than switching to a patched family.
+
+## Waybar
+
+One opaque `base00` strip on the top edge with a `base03` rule underneath, no pills, no
+rounding, no icons. Readings are short text labels separated by thin rules:
+`net <ssid> 72%`, `mem 4.1/15G`, `disk 38%`, `vol 40%`, `bri 60%`, `bat 81%` (`chg`/`ac` when
+on power). Memory and disk turn `base0A` at 80% and invert to `base08` at 92%; the memory
+tooltip has the swap and clicking it opens btop, the disk tooltip has used/free for `/`.
+The active workspace is a solid `base0D` block.

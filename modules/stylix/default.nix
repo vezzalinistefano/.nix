@@ -13,25 +13,29 @@
   # stylix/release.nix in the locked input says 27.05.
   stylix.enableReleaseChecks = false;
 
-  # SVAAA: neutral near-black/off-white base16 schemes, every text pair the
-  # desktop uses is AAA (7:1) as solid colours; the check lives in
-  # scripts/check-aaa-contrast.py. Translucency can still lower the effective
-  # contrast over bright wallpapers: terminal opacity 0.90 and the bar pill alphas.
+  # Modus Vivendi (dark) / Modus Operandi (light), Protesilaos Stavrou's WCAG AAA
+  # themes mapped to base16; text against the main background is 7:1 as solid
+  # colours, checked by scripts/check-aaa-contrast.py. Terminal opacity 0.90 can
+  # still lower the effective contrast over bright wallpapers.
   # mkDefault so a host (callisto light specialisation) can override with mkForce.
   stylix.polarity = lib.mkDefault "dark";
-  stylix.base16Scheme = lib.mkDefault "${inputs.self}/modules/stylix/schemes/svn-aaa-dark.yaml";
+  stylix.base16Scheme = lib.mkDefault "${inputs.self}/modules/stylix/schemes/modus-vivendi.yaml";
 
   stylix.fonts = {
+    # Aporetic: Protesilaos Stavrou's Iosevka build, drawn to go with the Modus themes;
+    # free (OFL). One family for every slot. It has no Nerd Font glyphs, and nothing
+    # here needs them: the bar, tmux, the prompt and Neovim use plain text.
     monospace = {
-      name = "Hack Nerd Font";
+      package = pkgs.aporetic;
+      name = "Aporetic Sans Mono";
     };
     sansSerif = {
-      package = pkgs.ibm-plex;
-      name = "IBM Plex Sans Arabic";
+      package = pkgs.aporetic;
+      name = "Aporetic Sans";
     };
     serif = {
-      package = pkgs.dejavu_fonts;
-      name = "DejaVu Serif";
+      package = pkgs.aporetic;
+      name = "Aporetic Serif";
     };
 
     emoji =
