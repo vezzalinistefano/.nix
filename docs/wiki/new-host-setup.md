@@ -156,7 +156,7 @@ Things nix cannot do for you:
 - **Remote Login (sshd)** is enabled by `modules/openssh`, key-only. Keys are read only from `users.users.<name>.openssh.authorizedKeys.keys` in that module, never from `~/.ssh/authorized_keys`. Add the public keys of the machines that should log in here, then `drs`. The list is empty today, so nobody can log in.
 - **GPG**: import or generate your key (`gpg --import` / `gpg --full-generate-key`). Signing and sops/age secrets need it.
 - **age / sops**: copy your age key to the new Mac (for example `~/.config/sops/age/keys.txt`) from a safe channel. No secrets are stored in the repo.
-- **GUI apps**: log in to Slack, Spotify, Obsidian, Brave, Telegram and so on. Raycast and Ghostty settings are managed by their modules where configured.
+- **GUI apps**: log in to Slack, Spotify, Obsidian, Brave, Telegram and so on. Raycast, Alacritty and Ghostty settings are managed by their modules where configured.
 - **Cloud CLIs**: `gcloud auth login`, `glab auth login`, `gh auth login`, `kubectl` contexts.
 - **Spotlight/Launchpad**: apps installed through home-manager end up under `~/Applications/Home Manager Apps` or `/Applications/Nix Apps`. Raycast indexes them, Spotlight may need a moment.
 
@@ -169,7 +169,7 @@ which nvim git                      # resolved from /run/current-system or ~/.ni
 nix flake check /private/etc/nix-darwin
 ```
 
-If the system and `home-manager` activation succeeded, `nixvim`, `tmux`, `ghostty`, `zsh` + `starship` and the dev tools from `home/common/default.nix` are available in a fresh shell.
+If the system and `home-manager` activation succeeded, `nixvim`, `tmux`, `alacritty`, `zsh` + `starship` and the dev tools from `home/common/default.nix` are available in a fresh shell.
 
 ## 9. Day-to-day workflow
 

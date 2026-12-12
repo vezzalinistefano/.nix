@@ -28,7 +28,7 @@ in
     enable = true;
     settings = {
       main = {
-        terminal = lib.getExe pkgs.ghostty;
+        terminal = "${lib.getExe pkgs.alacritty} -e";
         width = 40;
         lines = 10;
       };
