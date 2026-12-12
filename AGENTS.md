@@ -118,9 +118,11 @@ echo "use flake" > .envrc && direnv allow
   is WCAG AAA (7:1); `scripts/check-aaa-contrast.py` verifies it and `checks.contrast` gates CI
 - See `docs/wiki/theming.md` for the palettes, checks, the light/dark switch and the wallpaper rotation
 - Font stack:
-  - Monospace: Hack Nerd Font
-  - Sans-serif: IBM Plex Sans Arabic
-  - Serif: DejaVu Serif
+  - Monospace: Aporetic Sans Mono
+  - Sans-serif: Aporetic Sans
+  - Serif: Aporetic Serif
+  - All from `pkgs.aporetic` (free, OFL). No Nerd Fonts: the bar, tmux, starship
+    (plain-text-symbols preset) and Neovim use text, not glyphs
 - Terminal opacity: 90%
 - Nixvim theming disabled (uses custom gruvbox)
 

@@ -49,9 +49,9 @@ in
     enable = true;
     settings = {
       # stylix picks the family and 10pt from `fonts.sizes.popups`, which is too small
-      # on the 14" 1080p panel. Noto Sans has a taller x-height than IBM Plex, so it
-      # reads better at a glance; mkForce because stylix assigns `font` unconditionally.
-      font = lib.mkForce "Noto Sans 13";
+      # on the 14" 1080p panel; same family as the rest of the desktop, at 13pt.
+      # mkForce because stylix assigns `font` unconditionally.
+      font = lib.mkForce "Aporetic Sans 13";
       # Wider and roomier to match the bigger type
       width = 400;
       padding = 18;

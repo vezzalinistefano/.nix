@@ -71,7 +71,7 @@ only use `base04`/`base05` (or an accent that passes the checker) for text; colo
 listed in `PAIRS` in the script.
 
 **Caveat — translucency.** The guarantee is for solid colours. Alacritty is opaque (it forces
-`window.opacity = 1.0`, uses Atkinson Hyperlegible Mono as `AtkynsonMono Nerd Font` at 15 pt);
+`window.opacity = 1.0`, and uses the shared monospace font at 15 pt);
 the other terminals run at 90% opacity, so over a bright wallpaper the *effective* contrast can
 dip below 7:1. Set `stylix.opacity.terminal = 1.0` for a strict guarantee. The bar is opaque.
 
@@ -129,6 +129,25 @@ image on `monitoradded`.
 
 Keep at least one light-ish image in the folder: the 7:1 guarantee covers solid colours, not
 text drawn over art, and the light variant looks wrong against dark art.
+
+## Fonts
+
+One family everywhere: [Aporetic](https://github.com/protesilaos/aporetic), Protesilaos
+Stavrou's Iosevka build made to go with Modus. It's free (SIL OFL) and in nixpkgs
+(`pkgs.aporetic`).
+
+| stylix slot | Family | Size |
+| --- | --- | --- |
+| monospace (terminals, editor) | Aporetic Sans Mono | 12 pt (Alacritty 15 pt) |
+| sansSerif (bar, GTK/Qt, fuzzel) | Aporetic Sans | 11 pt (9 pt on macOS) |
+| serif | Aporetic Serif | — |
+| emoji | Noto Color Emoji / Apple Color Emoji | — |
+
+Notifications (mako) use Aporetic Sans at 13 pt. Aporetic has no Nerd Font glyphs and nothing
+depends on them: waybar and tmux use text labels, starship loads its `plain-text-symbols`
+preset, Neovim's lualine shows `E W I H` and `LSP:`, and `mini.icons` is set to
+its `ascii` style (`modules/nixvim/plugins/mini.nix`). If a tool ever needs icons again, add `nerd-fonts.symbols-only` as a fallback
+font rather than switching to a patched family.
 
 ## Waybar
 

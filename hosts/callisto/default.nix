@@ -259,7 +259,7 @@
   };
 
   fonts.packages = with pkgs; [
-    nerd-fonts.hack
+    aporetic
     noto-fonts
     noto-fonts-color-emoji
   ];

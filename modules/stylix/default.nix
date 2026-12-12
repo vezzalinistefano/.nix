@@ -22,16 +22,20 @@
   stylix.base16Scheme = lib.mkDefault "${inputs.self}/modules/stylix/schemes/modus-vivendi.yaml";
 
   stylix.fonts = {
+    # Aporetic: Protesilaos Stavrou's Iosevka build, drawn to go with the Modus themes;
+    # free (OFL). One family for every slot. It has no Nerd Font glyphs, and nothing
+    # here needs them: the bar, tmux, the prompt and Neovim use plain text.
     monospace = {
-      name = "Hack Nerd Font";
+      package = pkgs.aporetic;
+      name = "Aporetic Sans Mono";
     };
     sansSerif = {
-      package = pkgs.ibm-plex;
-      name = "IBM Plex Sans Arabic";
+      package = pkgs.aporetic;
+      name = "Aporetic Sans";
     };
     serif = {
-      package = pkgs.dejavu_fonts;
-      name = "DejaVu Serif";
+      package = pkgs.aporetic;
+      name = "Aporetic Serif";
     };
 
     emoji =

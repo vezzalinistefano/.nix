@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -9,11 +8,7 @@ let
   c = config.lib.stylix.colors.withHashtag;
 in
 {
-  # Atkinson Hyperlegible Mono (Braille Institute, designed for low vision), Nerd Font build
-  # so the prompt and TUI glyphs still resolve. Alacritty only; the rest of the desktop keeps
-  # stylix's monospace font.
-  home.packages = [ pkgs.nerd-fonts.atkynson-mono ];
-
+  # The font family comes from stylix (Aporetic Sans Mono); Alacritty only sets a larger size.
   programs.alacritty = {
     enable = true;
     settings = {
@@ -26,16 +21,7 @@ in
         opacity = lib.mkForce 1.0;
       };
 
-      font = {
-        normal = {
-          family = lib.mkForce "AtkynsonMono Nerd Font";
-          style = lib.mkForce "Regular";
-        };
-        bold.family = "AtkynsonMono Nerd Font";
-        italic.family = "AtkynsonMono Nerd Font";
-        bold_italic.family = "AtkynsonMono Nerd Font";
-        size = lib.mkForce 15;
-      };
+      font.size = lib.mkForce 15;
 
       # Keep every colour a program can use as text at 7:1 or better on base00.
       colors = {
