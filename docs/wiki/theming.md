@@ -81,8 +81,23 @@ repeating the same image.
 | Command | What it does |
 | --- | --- |
 | `wallpaper-next` | pick another image now (never the current one) and remember it |
+| `wallpaper-pick` | pick a specific image from a fuzzel list and remember it |
 | `wallpaper-apply` | put the remembered image back on every output |
-| `wallpaper-fetch "<terms>" [n]` | download `n` (default 8) 16:9 SFW anime images of at least 1920x1080 from Wallhaven into the folder |
+| `wallpaper-fetch "<terms>" [n]` | download `n` (default 8) 16:9 SFW images of at least 1920x1080 from Wallhaven into the folder |
+
+`wallpaper-fetch` defaults to the **general** category, not anime: even restricted to `purity=100`
+the anime category keeps producing blushing girls in lingerie, and the collection drifted that
+way. It also sorts the `3M` toplist instead of by favourites, which is what pushed the popular
+waifu art to the top. Override per call with `-c` (Wallhaven bitmask: `100` general, `010` anime,
+`001` people), `-p` (`100` safe, `110` +sketchy, `001` nsfw), `-s` sorting and `-r` toplist
+window — e.g. `wallpaper-fetch -c 110 -p 110 "sci-fi city" 5`.
+
+Images that turned out too lewd move to `_out/` inside the folder: the rotation globs only the
+top level, so one `mv` back re-adds them. `wallpaper-pick` lists them too and moves one back in on
+the spot.
+
+Bindings on callisto: `Super+W` rolls the dice (`wallpaper-next`), `Super+Shift+W` opens the
+picker (`wallpaper-pick`).
 
 The daemon only paints the outputs that exist when an image arrives, so a monitor connected
 later would stay black until the next rotation. The `wallpaper-watch` unit (part of

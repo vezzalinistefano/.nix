@@ -84,3 +84,16 @@ journalctl -u podman-n8n -e
 Updates come as `chore(pins): n8n …` PRs; read the release notes (database
 migrations run on start) and back up `/var/lib/n8n` before merging a minor or
 major bump.
+
+## 4. Timezone and scheduled workflows
+
+n8n gets `TZ` and `GENERIC_TIMEZONE` from `time.timeZone` (Europe/Rome); every
+other podman container on jupiter (the sandbox, Open WebUI, SearXNG, Open
+Terminal) gets the host's zone from `containers.conf` (`tz = "local"`, in
+`hosts/jupiter/default.nix`). That setting is read when a container is created,
+so after changing it restart the containers once, or reboot.
+
+A Schedule Trigger only fires once the workflow is **published**: a saved draft
+never runs. Workflows that should report failures set **Error Alert** (Telegram)
+as their error workflow in the workflow settings; it runs for production
+executions only, not manual tests.
