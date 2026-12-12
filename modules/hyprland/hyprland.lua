@@ -1,6 +1,6 @@
 -- Hyprland (Lua config, 0.57+). Appended to the file home-manager generates,
--- after the stylix colours. Rounded corners, a soft shadow and animations; no blur,
--- the integrated GPU on the T480 has enough to do.
+-- after the stylix colours. Square corners, no shadow, no blur: flat frames with a
+-- 1px border, in the Modus spirit. Animations stay (they show where windows go).
 
 hl.monitor({
     output   = "",
@@ -18,12 +18,8 @@ hl.config({
     },
 
     decoration = {
-        rounding = 10,
-        shadow   = {
-            enabled      = true,
-            range        = 12,
-            render_power = 3,
-        },
+        rounding = 0,
+        shadow   = { enabled = false },
         blur     = { enabled = false },
     },
 

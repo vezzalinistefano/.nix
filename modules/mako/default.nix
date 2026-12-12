@@ -43,8 +43,8 @@ let
 in
 {
   # Desktop notifications, themed by stylix (colours, opacity). The shape is ours:
-  # rounded like the rest of the desktop (hyprland's rounding), padded so the text and
-  # icon breathe, and stacked in the top-right corner under the bar.
+  # square like the rest of the desktop (hyprland has no rounding), padded so the text
+  # and icon breathe, and stacked in the top-right corner under the bar.
   services.mako = {
     enable = true;
     settings = {
@@ -60,8 +60,8 @@ in
       anchor = "top-right";
       layer = "overlay";
       margin = 10;
-      border-size = 2;
-      border-radius = 10;
+      border-size = 1;
+      border-radius = 0;
       default-timeout = 6000;
       max-visible = 3;
       # Let the urgency heading stand out from the body
@@ -69,10 +69,10 @@ in
       markup = 1;
       # Group repeated notifications from one app instead of stacking every one
       group-by = "app-name";
-      # App icons, scaled square with the same rounding as the frame. mako always
+      # App icons, scaled square and left square. mako always
       # searches /usr/share/{icons/hicolor,pixmaps}, which NixOS does not have.
       icons = 1;
-      icon-border-radius = 8;
+      icon-border-radius = 0;
       icon-path = "/run/current-system/sw/share/icons/hicolor:/run/current-system/sw/share/pixmaps";
       # Click to open, right click to dismiss (mako's default for the left button is
       # already invoke-default-action; the wrapper adds the focus fallback)

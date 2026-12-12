@@ -185,8 +185,8 @@
         '';
         contrast = pkgs.runCommand "contrast-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           cp ${self}/scripts/check-aaa-contrast.py .
-          cp ${self}/modules/stylix/schemes/svn-aaa-dark.yaml ./dark.yaml
-          cp ${self}/modules/stylix/schemes/svn-aaa-light.yaml ./light.yaml
+          cp ${self}/modules/stylix/schemes/modus-vivendi.yaml ./dark.yaml
+          cp ${self}/modules/stylix/schemes/modus-operandi.yaml ./light.yaml
           python3 check-aaa-contrast.py dark.yaml light.yaml
           touch $out
         '';

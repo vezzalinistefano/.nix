@@ -7,7 +7,7 @@
   # evaluated, so mkForce makes it explicit that this variant wins.
   specialisation.light.configuration = {
     home-manager.users.sv.stylix = {
-      base16Scheme = lib.mkForce "${inputs.self}/modules/stylix/schemes/svn-aaa-light.yaml";
+      base16Scheme = lib.mkForce "${inputs.self}/modules/stylix/schemes/modus-operandi.yaml";
       polarity = lib.mkForce "light";
     };
   };
