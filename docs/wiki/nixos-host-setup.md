@@ -130,7 +130,7 @@ Super is the modifier (`modules/hyprland/hyprland.lua`).
 
 | Keys | Action |
 | --- | --- |
-| Super+Return | Ghostty on herdr (Super+Shift+Return: plain Ghostty) |
+| Super+Return | Alacritty on herdr (Super+Shift+Return: plain Alacritty) |
 | Super+Space | launcher (fuzzel: apps, no extensions) |
 | Super+Shift+V | clipboard history (cliphist, picked in fuzzel) |
 | Super+B | LibreWolf |

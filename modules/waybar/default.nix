@@ -156,7 +156,7 @@ _: {
         format-disconnected = "net offline";
         tooltip-format = "{ifname} {ipaddr}";
         # Click: pick a Wi-Fi network
-        on-click = "ghostty -e nmtui";
+        on-click = "alacritty -e nmtui";
       };
       # RAM in use / total; swap in the tooltip. Click: btop
       memory = {
@@ -167,7 +167,7 @@ _: {
           warning = 80;
           critical = 92;
         };
-        on-click = "ghostty -e btop";
+        on-click = "alacritty -e btop";
       };
       # The root filesystem (home lives on it); the full numbers in the tooltip
       disk = {
