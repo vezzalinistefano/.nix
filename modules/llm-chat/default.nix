@@ -269,6 +269,61 @@ in
       );
     };
 
+    oidc = lib.mkOption {
+      default = null;
+      description = ''
+        Log in through an OpenID Connect provider (Authelia, modules/authelia). An
+        existing account with the same e-mail is taken over. The username/password
+        form stays until it is switched off in Admin Panel → Settings → General,
+        so a broken provider never locks you out.
+      '';
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options = {
+            providerUrl = lib.mkOption {
+              type = lib.types.str;
+              example = "https://auth.example.org/.well-known/openid-configuration";
+            };
+            name = lib.mkOption {
+              type = lib.types.str;
+              default = "Authelia";
+              description = "Shown on the login button.";
+            };
+            clientId = lib.mkOption {
+              type = lib.types.str;
+              default = "open-webui";
+            };
+            clientSecretSecret = lib.mkOption {
+              type = lib.types.str;
+              default = "authelia-open-webui-client-secret";
+              description = "Sops secret with the client secret (plain).";
+            };
+          };
+        }
+      );
+    };
+
+    stt = lib.mkOption {
+      default = null;
+      description = ''
+        Speech-to-text for the microphone button: an OpenAI-compatible
+        transcription endpoint (jupiter's Whisper through agentgateway). Like the
+        providers, only read on the first start; afterwards Admin Panel →
+        Settings → Audio.
+      '';
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options = {
+            url = lib.mkOption {
+              type = lib.types.str;
+              example = "https://gateway.example.org/whisper/v1";
+            };
+            keySecret = lib.mkOption { type = lib.types.str; };
+          };
+        }
+      );
+    };
+
     secretKeySecret = lib.mkOption {
       type = lib.types.str;
       default = "open-webui-secret-key";
@@ -329,7 +384,22 @@ in
         IMAGE_GENERATION_MODEL = cfg.imageGeneration.model;
         IMAGE_SIZE = cfg.imageGeneration.size;
       }
-      // lib.optionalAttrs (cfg.toolServers != [ ]) { TOOL_SERVER_CONNECTIONS = toolServerConnections; };
+      // lib.optionalAttrs (cfg.toolServers != [ ]) { TOOL_SERVER_CONNECTIONS = toolServerConnections; }
+      // lib.optionalAttrs (cfg.stt != null) {
+        AUDIO_STT_ENGINE = "openai";
+        AUDIO_STT_OPENAI_API_BASE_URL = cfg.stt.url;
+        AUDIO_STT_MODEL = "whisper-1";
+      }
+      // lib.optionalAttrs (cfg.oidc != null) {
+        # Unlike the settings above, the login settings always come from here
+        ENABLE_OAUTH_PERSISTENT_CONFIG = "False";
+        ENABLE_OAUTH_SIGNUP = "True";
+        OAUTH_MERGE_ACCOUNTS_BY_EMAIL = "True";
+        OPENID_PROVIDER_URL = cfg.oidc.providerUrl;
+        OAUTH_PROVIDER_NAME = cfg.oidc.name;
+        OAUTH_CLIENT_ID = cfg.oidc.clientId;
+        OAUTH_SCOPES = "openid email profile groups";
+      };
       environmentFiles = [
         config.sops.templates."open-webui.env".path
       ]
@@ -413,6 +483,8 @@ in
       [ cfg.secretKeySecret ]
       ++ map (p: p.keySecret) cfg.providers
       ++ lib.optional (cfg.imageGeneration != null) cfg.imageGeneration.keySecret
+      ++ lib.optional (cfg.oidc != null) cfg.oidc.clientSecretSecret
+      ++ lib.optional (cfg.stt != null) cfg.stt.keySecret
     ) (_: { });
 
     # Keys go in through an env file rendered at activation, never in the store;
@@ -424,6 +496,12 @@ in
       ''
       + lib.optionalString (cfg.imageGeneration != null) ''
         IMAGES_OPENAI_API_KEY=${ph.${cfg.imageGeneration.keySecret}}
+      ''
+      + lib.optionalString (cfg.stt != null) ''
+        AUDIO_STT_OPENAI_API_KEY=${ph.${cfg.stt.keySecret}}
+      ''
+      + lib.optionalString (cfg.oidc != null) ''
+        OAUTH_CLIENT_SECRET=${ph.${cfg.oidc.clientSecretSecret}}
       '';
       restartUnits = [ "podman-open-webui.service" ];
     };

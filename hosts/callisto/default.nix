@@ -33,6 +33,9 @@
     secrets."deepseek-api-key".owner = username;
     secrets."venice-api-key".owner = username;
     secrets."openrouter-api-key".owner = username;
+    # jupiter's agentgateway key, for dictation (modules/dictate); the same
+    # value as in secrets/jupiter.yaml, both set by scripts/authelia-secrets.sh
+    secrets."agentgateway-client-key".owner = username;
     # Backup credentials (services.restic.backups), readable by root only
     secrets."restic-password".sopsFile = ../../secrets/restic.yaml;
     secrets."restic-env".sopsFile = ../../secrets/restic.yaml;

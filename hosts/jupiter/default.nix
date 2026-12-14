@@ -22,12 +22,17 @@ in
     # The home page at https://jupiter.vezzalini.org
     ./homepage.nix
     ../../modules/ai-credits
+    ../../modules/agentgateway
+    ../../modules/authelia
     ../../modules/health-hub
     ../../modules/llm-chat
+    ../../modules/local-llm
     ../../modules/media-stack
     ../../modules/n8n
     ../../modules/nas
+    ../../modules/paperless
     ../../modules/reverse-proxy
+    ../../modules/whisper-server
   ];
 
   networking.hostName = "jupiter";
@@ -66,19 +71,65 @@ in
     # so lego's propagation check never passes: wait instead (Let's Encrypt
     # validates from the internet, unaffected).
     dnsPropagationWait = "60s";
-    hosts.chat.upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
+    # Every host below asks Authelia first (services.authelia-sso) unless it
+    # says otherwise in forwardAuth
+    hosts.chat = {
+      upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
+      # Open WebUI logs in through Authelia itself (OIDC, services.llm-chat.oidc)
+      forwardAuth.enable = false;
+    };
     # n8n workflow automation (modules/n8n, docs/wiki/jupiter-n8n.md)
-    hosts.n8n.upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+    hosts.n8n = {
+      upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+      # Callers with n8n's own auth or none by design: webhooks and forms,
+      # the public API (API key) and the MCP server (token)
+      forwardAuth.bypassPaths = [
+        "webhook"
+        "webhook-test"
+        "webhook-waiting"
+        "form"
+        "form-test"
+        "form-waiting"
+        "api/v1"
+        "mcp-server"
+      ];
+    };
     # Credit left with each provider (modules/ai-credits, docs/wiki/jupiter-credits.md)
-    hosts.credits.upstream = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+    hosts.credits = {
+      upstream = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+      # Open WebUI's backend calls it as a tool from its container (podman's
+      # address pools), with no login of its own
+      forwardAuth.allowNetworks = [ "10.88.0.0/14" ];
+    };
     # opencode's web UI (modules/opencode-server, docs/wiki/jupiter-opencode.md)
-    hosts.code.upstream = "http://127.0.0.1:${
-      toString config.home-manager.users.${username}.services.opencode-server.port
-    }";
+    hosts.code = {
+      upstream = "http://127.0.0.1:${
+        toString config.home-manager.users.${username}.services.opencode-server.port
+      }";
+      # `opencode --server` clients send OPENCODE_PASSWORD; opencode checks it
+      forwardAuth.skipWithAuthorizationHeader = true;
+    };
+    # agentgateway checks its own key on every request
+    hosts.gateway = {
+      upstream = "http://127.0.0.1:${toString config.services.agentgateway.port}";
+      forwardAuth.enable = false;
+    };
+    # paperless logs in through Authelia itself (OIDC); its mobile app and the
+    # API use paperless tokens
+    hosts.paperless = {
+      upstream = "http://127.0.0.1:${toString config.services.paperless.port}";
+      forwardAuth.enable = false;
+    };
+    # paperless-gpt has no auth of its own: Authelia only
+    hosts.paperless-gpt.upstream = "http://127.0.0.1:${toString config.services.paperless-stack.gpt.port}";
     # Health dashboard: Grafana over Garmin + OMRON + TrainerDay (modules/health-hub)
     hosts.health.upstream = "http://127.0.0.1:${toString config.services.health-hub.grafanaPort}";
     # Media server and downloaders (modules/media-stack, docs/wiki/jupiter-media.md)
-    hosts.jellyfin.upstream = media "jellyfin";
+    # Jellyfin keeps its own login: its TV and phone apps cannot pass Authelia
+    hosts.jellyfin = {
+      upstream = media "jellyfin";
+      forwardAuth.enable = false;
+    };
     hosts.sonarr.upstream = media "sonarr";
     hosts.radarr.upstream = media "radarr";
     hosts.prowlarr.upstream = media "prowlarr";
@@ -114,6 +165,94 @@ in
   services.health-hub = {
     enable = true;
     url = "https://health.${config.services.reverse-proxy.domain}";
+  };
+
+  # One login for all of the above at https://auth.jupiter.vezzalini.org:
+  # password plus passkey (YubiKey) or TOTP (modules/authelia, docs/wiki/jupiter-auth.md)
+  services.authelia-sso = {
+    enable = true;
+    users.${username} = {
+      displayName = "Stefano";
+      email = "ste.vezzalini@gmail.com";
+    };
+    # One-time codes by e-mail, sent through Gmail with an app password
+    smtp = {
+      username = "ste.vezzalini@gmail.com";
+      sender = "Authelia <ste.vezzalini@gmail.com>";
+    };
+    oidcClients.open-webui.redirectUris = [
+      "${config.services.llm-chat.url}/oauth/oidc/callback"
+    ];
+    oidcClients.paperless.redirectUris = [
+      "${config.services.paperless-stack.url}/accounts/oidc/authelia/login/callback/"
+    ];
+  };
+
+  # One entry point for agents: LLM providers, MCP servers and local models
+  # behind one key, at https://gateway.jupiter.vezzalini.org
+  # (modules/agentgateway, docs/wiki/jupiter-gateway.md)
+  services.agentgateway = {
+    enable = true;
+    providers = [
+      # On jupiter's CPU: for anything private (documents, dictation)
+      {
+        name = "local";
+        url = "http://127.0.0.1:${toString config.services.local-llm.port}/v1";
+      }
+      {
+        name = "deepseek";
+        url = "https://api.deepseek.com/v1";
+        keySecret = "deepseek-api-key";
+      }
+      {
+        name = "venice";
+        url = "https://api.venice.ai/api/v1";
+        keySecret = "venice-api-key";
+      }
+      {
+        name = "openrouter";
+        url = "https://openrouter.ai/api/v1";
+        keySecret = "openrouter-api-key";
+      }
+    ];
+    mcpServers = [
+      {
+        name = "n8n";
+        url = "http://127.0.0.1:${toString config.services.n8n-container.port}/mcp-server/http";
+        # n8n → Settings → MCP access → access token
+        tokenSecret = "n8n-mcp-token";
+      }
+      {
+        name = "credits";
+        url = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+        openapi = true;
+      }
+    ];
+    routes = [
+      {
+        pathPrefix = "/whisper/";
+        upstream = "127.0.0.1:${toString config.services.whisper-server.port}";
+      }
+    ];
+  };
+
+  # Local speech-to-text on the CPU, for dictation and the chat's microphone
+  # (modules/whisper-server, docs/wiki/jupiter-dictation.md)
+  services.whisper-server.enable = true;
+
+  # A small LLM on the CPU, so private text never leaves jupiter: it files the
+  # paperless documents and tidies dictation (modules/local-llm,
+  # docs/wiki/jupiter-local-llm.md)
+  services.local-llm.enable = true;
+
+  # Documents: paperless-ngx, filed by an LLM (paperless-gpt), at
+  # https://paperless.jupiter.vezzalini.org (modules/paperless, docs/wiki/jupiter-paperless.md)
+  services.paperless-stack = {
+    enable = true;
+    url = "https://paperless.${config.services.reverse-proxy.domain}";
+    oidc.issuer = "https://auth.${config.services.reverse-proxy.domain}";
+    # Local only: medical and other private documents never leave jupiter
+    gpt.model = "local/qwen3-vl-4b";
   };
 
   # n8n at https://n8n.jupiter.vezzalini.org (container, modules/n8n)
@@ -156,6 +295,13 @@ in
       url = "https://api.venice.ai/api/v1";
       keySecret = "venice-api-key";
       model = "venice-sd35";
+    };
+    # Log in with Authelia (the account with the same e-mail is taken over)
+    oidc.providerUrl = "https://auth.${config.services.reverse-proxy.domain}/.well-known/openid-configuration";
+    # The microphone button transcribes on jupiter (Whisper via agentgateway)
+    stt = {
+      url = "https://gateway.${config.services.reverse-proxy.domain}/whisper/v1";
+      keySecret = "agentgateway-client-key";
     };
     # "How much credit do I have left?" in any chat
     toolServers = [

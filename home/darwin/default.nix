@@ -4,6 +4,7 @@
   imports = [
     ../../modules/brave
     ../../modules/dbeaver
+    ../../modules/dictate
     ../../modules/antigravity-cli
     ../../modules/linearmouse
     ../../modules/pam-reattach

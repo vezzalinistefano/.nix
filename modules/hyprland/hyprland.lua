@@ -92,12 +92,15 @@ local mod = "SUPER"
 -- them: Ctrl+L clears, Ctrl+K kills the line. Leave shell panes with prefix+h/j/k/l.
 hl.env("HERDR_NAV_PASSTHROUGH_RE", "^(zsh|bash)$")
 
--- Programs. Super+Return opens Ghostty on herdr, like Cmd+Alt+Return on the Macs (modules/skhd)
-hl.bind(mod .. " + Return",         hl.dsp.exec_cmd("ghostty -e herdr"))
-hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("ghostty"))
+-- Programs. Super+Return opens Alacritty on herdr, like Cmd+Alt+Return on the Macs (modules/skhd)
+hl.bind(mod .. " + Return",         hl.dsp.exec_cmd("alacritty -e herdr"))
+hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("alacritty"))
 -- Launcher (modules/fuzzel): plain dmenu-style picker, not a Raycast clone
 hl.bind(mod .. " + Space",          hl.dsp.exec_cmd("fuzzel"))
 hl.bind(mod .. " + B",              hl.dsp.exec_cmd("librewolf"))
+-- Dictation (modules/dictate): hold to talk, release to type
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate start"))
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate stop"), { release = true })
 -- File manager, also where udiskie's mounted drives show up
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("nautilus --no-default-window"))
 -- Another wallpaper from ~/Pictures/Wallpapers (modules/awww)

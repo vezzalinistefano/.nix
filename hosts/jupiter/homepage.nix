@@ -8,8 +8,11 @@
 # the services' local ports. See docs/wiki/jupiter-home.md.
 #
 # A new service: add it to `services` below (and its proxy host in default.nix).
+# Every proxy host must have a tile linking to it: evaluation fails otherwise
+# (the assertion at the bottom), so CI catches a forgotten one.
 {
   config,
+  lib,
   username,
   ...
 }:
@@ -131,6 +134,21 @@ in
             };
           }
           {
+            Gateway = {
+              href = "https://agentgateway.dev/docs";
+              # Machine endpoint: the tile links its docs, the URL is the API
+              description = "gateway.${domain}: LLMs, MCP, Whisper behind one key";
+              icon = "mdi-api";
+            };
+          }
+          {
+            "Local LLM" = {
+              description = "Qwen3-VL-4B on the CPU, for private text";
+              icon = "mdi-chip";
+              siteMonitor = "${local config.services.local-llm.port}/health";
+            };
+          }
+          {
             opencode = {
               href = site "code";
               description = "Coding agent sessions (pair the browser first)";
@@ -148,6 +166,30 @@ in
               description = "Workflow automation, with n8n Assistant";
               icon = "n8n.png";
               siteMonitor = local config.services.n8n-container.port;
+            };
+          }
+          {
+            Paperless = {
+              href = site "paperless";
+              description = "Documents, filed by the local LLM";
+              icon = "paperless-ngx.png";
+              siteMonitor = local config.services.paperless.port;
+            };
+          }
+          {
+            "paperless-gpt" = {
+              href = site "paperless-gpt";
+              description = "Auto-filing queue, review and prompts";
+              icon = "mdi-robot-outline";
+              siteMonitor = local config.services.paperless-stack.gpt.port;
+            };
+          }
+          {
+            Authelia = {
+              href = site "auth";
+              description = "One login for everything here: passkeys, TOTP";
+              icon = "authelia.png";
+              siteMonitor = local config.services.authelia-sso.port;
             };
           }
         ];
@@ -214,4 +256,25 @@ in
   };
 
   services.reverse-proxy.hosts."@".upstream = local port;
+
+  # Rule (AGENTS.md): every proxy host has a tile. Tiles link with `site name`;
+  # a machine-only endpoint names its host in the description instead.
+  assertions =
+    let
+      tiles = lib.concatMap (
+        group: lib.concatMap (lib.concatMap lib.attrValues) (lib.attrValues group)
+      ) config.services.homepage-dashboard.services;
+      linked =
+        name:
+        lib.any (
+          t: (t.href or "") == site name || lib.hasPrefix "${name}.${domain}" (t.description or "")
+        ) tiles;
+      missing = lib.filter (n: n != "@" && !linked n) (lib.attrNames config.services.reverse-proxy.hosts);
+    in
+    [
+      {
+        assertion = missing == [ ];
+        message = "hosts/jupiter/homepage.nix: no home page tile for ${lib.concatStringsSep ", " missing}. Add one to services.homepage-dashboard.services.";
+      }
+    ];
 }

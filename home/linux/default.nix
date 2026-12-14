@@ -5,6 +5,7 @@
   imports = [
     ../../modules/awww
     ../../modules/claude-code
+    ../../modules/dictate
     ../../modules/direnv
     ../../modules/feather
     ../../modules/fuzzel

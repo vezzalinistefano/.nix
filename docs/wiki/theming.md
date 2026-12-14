@@ -57,6 +57,12 @@ as text anywhere. Stylix maps terminal "bright black" to it, which TUIs (Claude 
 use for secondary text, so `modules/alacritty` overrides bright black to `base04` and pins
 Alacritty's `dim` colours to the AAA set (its default darkens dim text to 2/3, below 7:1).
 
+Modus Vivendi's main text is pure `#ffffff` on `#000000` (21:1), which glows on a dark screen
+and tires the eyes over long sessions. In dark mode Alacritty softens it to `#d4d4d4`
+(foreground, normal white and selection text): 14.2:1 on `base00` and 8.9:1 on the selection
+(`base02`), still well above AAA. Bright white stays `#ffffff` for emphasis; the light
+(Operandi) variant is unchanged.
+
 Check it locally (also runs in CI as `checks.contrast`):
 
 ```bash
