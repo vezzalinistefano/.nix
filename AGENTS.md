@@ -33,7 +33,8 @@ This is Stefano Vezzalini's personal nix-darwin configuration managing macOS sys
 │   ├── zsh/                     # Shell configuration
 │   ├── tmux/                    # Terminal multiplexer
 │   ├── vscode/                  # VSCode configuration
-│   ├── ghostty/                 # Terminal emulator
+│   ├── alacritty/               # Terminal emulator (default; Super+Return / Cmd+Alt+Return)
+│   ├── ghostty/                 # Alternative terminal, still installed
 │   ├── skhd/                    # Global hotkeys (yabai/ is present but off)
 │   └── [other tools]
 ├── dev-shells/                  # Development environment flakes
@@ -87,7 +88,8 @@ Core packages installed:
 - Auto-completion and syntax highlighting
 
 ### Development Tools
-- **Ghostty**: Modern terminal emulator with zsh integration
+- **Alacritty**: default terminal on every host; solid background, softened white text (14:1)
+- **Ghostty**: still installed as an alternative
 - **Tmux**: Terminal multiplexer with touch ID support
 - **VSCode**: Basic configuration
 - **Direnv**: Automatic environment loading
