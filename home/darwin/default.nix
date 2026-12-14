@@ -18,6 +18,7 @@
     ../../modules/thunderbird
     ../../modules/utm
     ../../modules/vscode
+    ../../modules/yubikey
   ];
 
   # Deploys the NixOS hosts from the Mac (`nrs <host>` in modules/zsh)

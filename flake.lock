@@ -381,6 +381,23 @@
         "type": "github"
       }
     },
+    "omramin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1775190222,
+        "narHash": "sha256-H6xUHwJpYwbxlU0VTyNeQBDYrxyX2TmD2fp6rDHFw6U=",
+        "owner": "bugficks",
+        "repo": "omramin",
+        "rev": "f6b6623d640cbfd78dac0e2dcbf5e908e30ab93f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bugficks",
+        "repo": "omramin",
+        "rev": "f6b6623d640cbfd78dac0e2dcbf5e908e30ab93f",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "darwin": "darwin",
@@ -392,6 +409,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
+        "omramin": "omramin",
         "sops-nix": "sops-nix",
         "spotifast": "spotifast",
         "stylix": "stylix"

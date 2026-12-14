@@ -38,12 +38,12 @@ Read from the machine itself before the install (2026-11-17):
 | | |
 | --- | --- |
 | Board / CPU | Giga-byte, AMD Ryzen 5 2600 (6 cores), 15 GiB RAM, KVM-capable |
-| NIC | `e0:d5:5e:ae:b3:a1` (Realtek on the board, PCI `04:00.0`) |
+| NIC | `e0:d5:5e:ae:b3:a1` (Intel I211 on the board, driver `igb`, PCI `04:00.0`) |
 | OS | **Proxmox VE 9.1.4**, hostname `solaris` |
 | Network | static `192.168.1.35/24` (gateway `.1.1` does not exist: **no internet**; reachable from the LAN only over IPv6 link-local) |
 | Boot | **UEFI** (Secure Boot **disabled**) |
 | NVMe `nvme0n1` 1TB | Proxmox: ESP, LVM (`pve-root` 96G, `pve-data` 816G) → **wiped** |
-| SATA `sda` 500G | Samsung, **Windows** (user `Vezza`, ~244G used) → **untouched** |
+| SATA `sda` 500G | Samsung 860 EVO, **Windows** (user `Vezza`, ~244G used) → untouched by the install; since 2026-12 meant to be wiped for the NAS ([jupiter-nas.md](jupiter-nas.md)) |
 | VMs | 100 `docker-services` (= `arrakis.lan`, `192.168.8.145`) → **wiped** |
 
 `disko.nix` only targets `nvme0n1`; the Windows disk keeps its own EFI partition
@@ -206,8 +206,9 @@ the account is created, so on a running machine use `passwd` instead.
 ## 6. Manual steps after the install
 
 - **DHCP reservation** for `e0:d5:5e:ae:b3:a1` in the router, if not done before.
-- **Windows**: the Samsung disk still has its firmware entry; pick it from the
-  boot menu (F12) when needed. `systemd-boot` does not list it (different ESP).
+- **Windows**: while the Samsung disk still holds it, pick it from the boot
+  menu (F12). `systemd-boot` does not list it (different ESP). The disk is to be
+  wiped and reused by the NAS ([jupiter-nas.md](jupiter-nas.md)).
 - **Firmware**: `fwupdmgr refresh && fwupdmgr update` for the board.
 - **SSH key for GitHub** and **age/GPG keys** only if jupiter will push or read
   secrets, as in [new-host-setup.md](new-host-setup.md), section 7.

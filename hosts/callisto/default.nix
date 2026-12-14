@@ -13,6 +13,7 @@
     inputs.nixos-hardware.nixosModules.lenovo-thinkpad-t480
     inputs.sops-nix.nixosModules.sops
     ../../modules/fingerprint
+    ../../modules/yubikey/nixos.nix
     ./disko.nix
     ./hardware-configuration.nix
     ./theme.nix

@@ -1,8 +1,9 @@
 # jupiter's home page
 
 **<https://jupiter.vezzalini.org>**: one page with every web UI on jupiter, whether
-each one is up, the machine's CPU, memory, disk, temperature and uptime, and the
-credit left with each LLM provider.
+each one is up, the machine's CPU, memory, disk, temperature and uptime, the NAS
+pool's free space, and the credit left with each LLM provider. The Media group
+lists Jellyfin and the downloaders ([jupiter-media.md](jupiter-media.md)).
 
 ## 0. How it is built
 
@@ -11,6 +12,7 @@ credit left with each LLM provider.
 | Homepage (gethomepage.dev), nixpkgs package and NixOS module, on `127.0.0.1:8082` | `hosts/jupiter/homepage.nix` |
 | The bare domain → `127.0.0.1:8082` | `services.reverse-proxy.hosts."@"` (set in `homepage.nix`) |
 | Credits widget | reads `http://127.0.0.1:8091/balances` ([jupiter-credits.md](jupiter-credits.md)) |
+| Health group | the Grafana tile, up/down on `127.0.0.1:3010` ([jupiter-health.md](jupiter-health.md)) |
 
 Tier 1 of [adding-software.md](adding-software.md): in nixpkgs, free, on
 cache.nixos.org.
