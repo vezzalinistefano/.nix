@@ -56,6 +56,16 @@ in
       '';
     };
 
+    forwardAuth.upstream = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "http://127.0.0.1:9091";
+      description = ''
+        Authelia (modules/authelia sets this). When set, every host asks it first
+        (nginx auth_request) unless the host sets forwardAuth.enable = false.
+      '';
+    };
+
     hosts = lib.mkOption {
       default = { };
       description = ''
@@ -80,6 +90,44 @@ in
               default = "100m";
               description = "client_max_body_size (uploads).";
             };
+            forwardAuth = {
+              enable = lib.mkOption {
+                type = lib.types.bool;
+                default = cfg.forwardAuth.upstream != null;
+                defaultText = lib.literalExpression "forwardAuth.upstream != null";
+                description = ''
+                  Log in at Authelia before reaching the upstream. On by default, so a
+                  new host is never left open by mistake; turn it off for apps that
+                  log in through Authelia themselves (OIDC) and for Authelia itself.
+                '';
+              };
+              bypassPaths = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                example = [
+                  "webhook"
+                  "api/v1"
+                ];
+                description = ''
+                  First path segments served without Authelia (machine clients with
+                  their own auth: webhooks, API keys, MCP tokens).
+                '';
+              };
+              allowNetworks = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                example = [ "10.88.0.0/14" ];
+                description = "Source networks let through without Authelia (e.g. this host's containers).";
+              };
+              skipWithAuthorizationHeader = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = ''
+                  Requests that carry an Authorization header skip Authelia and are left
+                  to the upstream, which must check it itself (opencode's server password).
+                '';
+              };
+            };
           };
         }
       );
@@ -87,6 +135,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = lib.mapAttrsToList (name: h: {
+      assertion = !h.forwardAuth.enable || cfg.forwardAuth.upstream != null;
+      message = "services.reverse-proxy.hosts.${name}.forwardAuth needs forwardAuth.upstream (modules/authelia).";
+    }) cfg.hosts;
+
     security.acme = {
       acceptTerms = true;
       defaults.email = cfg.acmeEmail;
@@ -132,14 +185,52 @@ in
       }
       // lib.mapAttrs' (
         name: h:
+        let
+          fa = h.forwardAuth;
+          upstream = {
+            proxyPass = h.upstream;
+            proxyWebsockets = h.websockets;
+          };
+        in
         lib.nameValuePair (if name == "@" then cfg.domain else "${name}.${cfg.domain}") {
           useACMEHost = cfg.domain;
           forceSSL = true;
           http2 = true;
           extraConfig = "client_max_body_size ${h.maxBodySize};";
-          locations."/" = {
-            proxyPass = h.upstream;
-            proxyWebsockets = h.websockets;
+          locations = {
+            "/" = upstream // {
+              extraConfig = lib.optionalString fa.enable (
+                lib.optionalString (fa.allowNetworks != [ ]) ''
+                  # Either a listed network or an Authelia login
+                  satisfy any;
+                  ${lib.concatMapStrings (n: "allow ${n};\n") fa.allowNetworks}deny all;
+                ''
+                + ''
+                  auth_request /internal/authelia/authz;
+                  # Not logged in: Authelia answers 401 with the portal URL to go to
+                  auth_request_set $redirection_url $upstream_http_location;
+                  error_page 401 =302 $redirection_url;
+                ''
+              );
+            };
+          }
+          // lib.optionalAttrs (fa.enable && fa.bypassPaths != [ ]) {
+            "~ ^/(${lib.concatStringsSep "|" fa.bypassPaths})(/|$)" = upstream;
+          }
+          // lib.optionalAttrs fa.enable {
+            # Asked by auth_request above; Authelia gets the original URL and method
+            "/internal/authelia/authz".extraConfig = ''
+              internal;
+              ${lib.optionalString fa.skipWithAuthorizationHeader "if ($http_authorization) { return 200; }"}
+              proxy_pass ${cfg.forwardAuth.upstream}/api/authz/auth-request;
+              proxy_pass_request_body off;
+              proxy_http_version 1.1;
+              proxy_set_header Content-Length "";
+              proxy_set_header Connection "";
+              proxy_set_header X-Original-Method $request_method;
+              proxy_set_header X-Original-URL $scheme://$http_host$request_uri;
+              proxy_set_header X-Forwarded-For $remote_addr;
+            '';
           };
         }
       ) cfg.hosts;

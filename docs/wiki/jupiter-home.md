@@ -15,6 +15,12 @@ credit left with each LLM provider.
 Tier 1 of [adding-software.md](adding-software.md): in nixpkgs, free, on
 cache.nixos.org.
 
+**Every proxy host must have a tile**: an assertion in `homepage.nix` fails
+evaluation (and so CI) when a `services.reverse-proxy.hosts.<name>` has no tile
+linking to `https://<name>.jupiter.vezzalini.org`. A machine-only endpoint (the
+gateway) names its host in the tile's description instead. The rule is in
+`AGENTS.md` ("Web services on jupiter").
+
 Everything is declared in `homepage.nix`; there is nothing to edit in the
 browser. The up/down dots and the widgets are fetched by Homepage on jupiter,
 from the services' local ports, so they work even if nginx does not.
