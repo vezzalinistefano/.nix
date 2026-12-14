@@ -98,6 +98,9 @@ hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("ghostty"))
 -- Launcher (modules/fuzzel): plain dmenu-style picker, not a Raycast clone
 hl.bind(mod .. " + Space",          hl.dsp.exec_cmd("fuzzel"))
 hl.bind(mod .. " + B",              hl.dsp.exec_cmd("librewolf"))
+-- Dictation (modules/dictate): hold to talk, release to type
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate start"))
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate stop"), { release = true })
 -- File manager, also where udiskie's mounted drives show up
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("nautilus --no-default-window"))
 -- Another wallpaper from ~/Pictures/Wallpapers (modules/awww)

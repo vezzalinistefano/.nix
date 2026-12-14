@@ -11,7 +11,7 @@ through Tailscale ([jupiter-remote-access.md](jupiter-remote-access.md)).
 | `chat.jupiter.vezzalini.org` | `http://127.0.0.1:8080` | Open WebUI ([jupiter-chat.md](jupiter-chat.md)) |
 | `code.jupiter.vezzalini.org` | `http://127.0.0.1:4096` | opencode web UI ([jupiter-opencode.md](jupiter-opencode.md)) |
 | `n8n.jupiter.vezzalini.org` | `http://127.0.0.1:5678` | n8n ([jupiter-n8n.md](jupiter-n8n.md)) |
-| `credits.jupiter.vezzalini.org` | `http://127.0.0.1:8091` | credit left with each LLM provider, no login ([jupiter-credits.md](jupiter-credits.md)) |
+| `credits.jupiter.vezzalini.org` | `http://127.0.0.1:8091` | credit left with each LLM provider; Authelia, except for the chat's own containers ([jupiter-credits.md](jupiter-credits.md)) |
 
 ## 0. How it is built
 

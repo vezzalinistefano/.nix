@@ -42,6 +42,8 @@ in
       skhdConfig = ''
         # Ghostty running herdr
         cmd + alt - return : ${ghostty-herdr}
+        # Dictation to jupiter's Whisper (modules/dictate): press, talk, press again
+        ctrl + alt - d : /etc/profiles/per-user/${user}/bin/dictate toggle
       '';
     };
   };
