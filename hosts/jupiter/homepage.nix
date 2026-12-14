@@ -50,6 +50,10 @@ in
           style = "row";
           columns = 3;
         };
+        Health = {
+          style = "row";
+          columns = 3;
+        };
       };
     };
 
@@ -126,6 +130,18 @@ in
               description = "Workflow automation, with n8n Assistant";
               icon = "n8n.png";
               siteMonitor = local config.services.n8n-container.port;
+            };
+          }
+        ];
+      }
+      {
+        Health = [
+          {
+            Grafana = {
+              href = site "health";
+              description = "Garmin, OMRON and TrainerDay on one timeline";
+              icon = "grafana.png";
+              siteMonitor = local config.services.health-hub.grafanaPort;
             };
           }
         ];

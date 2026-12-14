@@ -19,6 +19,7 @@
     # The home page at https://jupiter.vezzalini.org
     ./homepage.nix
     ../../modules/ai-credits
+    ../../modules/health-hub
     ../../modules/llm-chat
     ../../modules/n8n
     ../../modules/reverse-proxy
@@ -69,6 +70,16 @@
     hosts.code.upstream = "http://127.0.0.1:${
       toString config.home-manager.users.${username}.services.opencode-server.port
     }";
+    # Health dashboard: Grafana over Garmin + OMRON + TrainerDay (modules/health-hub)
+    hosts.health.upstream = "http://127.0.0.1:${toString config.services.health-hub.grafanaPort}";
+  };
+
+  # One health database from TrainerDay (via intervals.icu), OMRON connect and
+  # Garmin Connect, Grafana at https://health.jupiter.vezzalini.org; the 07:00
+  # Telegram brief is the n8n workflow "Health brief" (docs/wiki/jupiter-health.md)
+  services.health-hub = {
+    enable = true;
+    url = "https://health.${config.services.reverse-proxy.domain}";
   };
 
   # n8n at https://n8n.jupiter.vezzalini.org (container, modules/n8n)

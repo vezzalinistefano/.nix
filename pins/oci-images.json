@@ -40,5 +40,11 @@
       }
     },
     "usedBy": "modules/n8n"
+  },
+  "garmin-fetch": {
+    "image": "docker.io/thisisarpanghosh/garmin-fetch-data",
+    "tag": "v0.6.0",
+    "digest": "sha256:c0031d958821d36aa7e2cbfbccf5cd48be5f3276a029ce87eae372bb4174aaba",
+    "usedBy": "modules/health-hub"
   }
 }
