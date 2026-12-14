@@ -25,6 +25,7 @@ in
     ../../modules/agentgateway
     ../../modules/authelia
     ../../modules/health-hub
+    ../../modules/home-mail
     ../../modules/llm-chat
     ../../modules/local-llm
     ../../modules/media-stack
@@ -173,12 +174,14 @@ in
     enable = true;
     users.${username} = {
       displayName = "Stefano";
-      email = "ste.vezzalini@gmail.com";
+      # The house's own mailbox (services.home-mail below): codes never leave jupiter
+      email = "${username}@${config.services.home-mail.domain}";
     };
-    # One-time codes by e-mail, sent through Gmail with an app password
+    # One-time codes by e-mail, through the local mail server (STARTTLS on
+    # 127.0.0.1, checked against the wildcard certificate)
     smtp = {
-      username = "ste.vezzalini@gmail.com";
-      sender = "Authelia <ste.vezzalini@gmail.com>";
+      sender = "Authelia <authelia@${config.services.home-mail.domain}>";
+      tlsServerName = config.services.home-mail.hostname;
     };
     oidcClients.open-webui.redirectUris = [
       "${config.services.llm-chat.url}/oauth/oidc/callback"
@@ -186,6 +189,14 @@ in
     oidcClients.paperless.redirectUris = [
       "${config.services.paperless-stack.url}/accounts/oidc/authelia/login/callback/"
     ];
+  };
+
+  # Mail for the house only: sv@jupiter.vezzalini.org, read over IMAPS at
+  # mail.jupiter.vezzalini.org:993; nothing in or out of the internet
+  # (modules/home-mail, docs/wiki/jupiter-mail.md)
+  services.home-mail = {
+    enable = true;
+    accounts = [ username ];
   };
 
   # One entry point for agents: LLM providers, MCP servers and local models

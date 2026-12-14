@@ -39,14 +39,9 @@ if ! have "authelia-$user-password-hash"; then
   put "authelia-$user-password-hash" "$hash"
 fi
 
-# Gmail app password for the one-time codes (myaccount.google.com/apppasswords)
-if ! have authelia-smtp-password; then
-  [ -t 0 ] || { echo "The password prompts need a terminal: run this in a shell, not through a pipe." >&2; exit 1; }
-  read -r -s -p "Gmail app password for Authelia's e-mails (hidden): " smtp; echo
-  [ -n "$smtp" ] || { echo "Empty: nothing changed." >&2; exit 1; }
-  put authelia-smtp-password "${smtp// /}"
-  unset smtp
-fi
+# The local mailbox the one-time codes go to (modules/home-mail); read it with
+#   sops -d --extract '["home-mail-<user>-password"]' secrets/<host>.yaml
+have "home-mail-$user-password" || put "home-mail-$user-password" "$(random)"
 
 # OIDC clients: the plain secret goes to the app, its digest to Authelia
 for c in "${clients[@]}"; do
