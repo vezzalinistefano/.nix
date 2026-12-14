@@ -1,14 +1,71 @@
 onboarding = false
 
 [ui]
+# Plain Unicode, not Nerd Font: × blocked, ◐ working, ✓ done, ○ idle are all in
+# Aporetic Sans Mono. Blocked and done differ by shape, not only by colour.
 status_indicators = "symbols"
+# Attention queue: blocked agents first, then done, newest change on top.
+# prefix+> jumps to the top of it (see next_agent below).
+agent_panel_sort = "priority"
+# tmux: prefix+c makes the window at once; rename later with prefix+comma
+prompt_new_tab_name = false
 
 [ui.toast]
 delivery = "system"
 
+# Modus, like the rest of the system (modules/stylix/schemes, docs/wiki/theming.md).
+# herdr has no Modus built-in, so every token is overridden and the base theme
+# does not matter. auto_switch reads the terminal background, so callisto's
+# `light` specialisation gets Operandi without a rebuild; the Macs stay on Vivendi.
+# Picking a theme in Settings turns auto_switch off (and with it the light table).
 [theme]
-name = "kanagawa"
-auto_switch = false
+name = "terminal"
+auto_switch = true
+dark_name = "terminal"
+light_name = "terminal"
+
+# Modus Vivendi. Backgrounds and main text are "reset" so they follow the
+# terminal (Alacritty softens dark text to #d4d4d4). Dim text and accents only
+# pass AAA on bg-main, so panels stay on it too.
+[theme.custom]
+panel_bg = "reset"
+sidebar_bg = "reset"
+text = "reset"
+active_row_bg = "#1e1e1e"  # base01 bg-dim
+surface_dim = "#1e1e1e"
+selection_bg = "#303030"   # base02 bg-inactive
+surface0 = "#303030"
+surface1 = "#646464"       # base03 border
+overlay0 = "#989898"       # base04 fg-dim
+overlay1 = "#989898"
+subtext0 = "#989898"
+accent = "#79a8ff"         # base0D blue-warmer
+blue = "#79a8ff"
+red = "#ff5f59"
+green = "#44bc44"
+yellow = "#d0bc00"
+peach = "#fec43f"
+teal = "#00d3d0"
+mauve = "#b6a0ff"
+
+# Modus Operandi, used when the terminal background is light
+[theme.custom.light]
+active_row_bg = "#f2f2f2"
+surface_dim = "#f2f2f2"
+selection_bg = "#e0e0e0"
+surface0 = "#e0e0e0"
+surface1 = "#9f9f9f"
+overlay0 = "#595959"
+overlay1 = "#595959"
+subtext0 = "#595959"
+accent = "#3548cf"
+blue = "#3548cf"
+red = "#a60000"
+green = "#006800"
+yellow = "#6f5500"
+peach = "#884900"
+teal = "#005e8b"
+mauve = "#531ab6"
 
 [worktrees]
 directory = "~/.herdr/worktrees"
@@ -16,12 +73,27 @@ directory = "~/.herdr/worktrees"
 [keys]
 # Same prefix as tmux (modules/tmux)
 prefix = "ctrl+a"
+# tmux: `bind r` reloads; resize mode moves from prefix+r to prefix+shift+r
 reload_config = "prefix+r"
+resize_mode = "prefix+shift+r"
 # tmux: `bind \` (side by side) and `bind -` (stacked)
 split_vertical = "prefix+backslash"
 split_horizontal = "prefix+minus"
 # tmux: `bind C` new window; prefix+c stays the herdr default
 new_tab = ["prefix+c", "prefix+shift+c"]
+# tmux names: tab = window, workspace = session. herdr defaults kept alongside.
+rename_tab = ["prefix+comma", "prefix+shift+t"]        # tmux prefix+,
+rename_workspace = ["prefix+$", "prefix+shift+w"]      # tmux prefix+$
+close_tab = ["prefix+ampersand", "prefix+shift+x"]     # tmux prefix+&
+previous_workspace = "prefix+("                        # tmux switch-client -p
+next_workspace = "prefix+)"                            # tmux switch-client -n
+last_pane = "prefix+semicolon"                         # tmux last-pane
+# Walk the attention queue (agent_panel_sort above): blocked, then done
+next_agent = "prefix+>"
+previous_agent = "prefix+<"
+# Merged branch: delete its worktree checkout (asks first, keeps the branch).
+# prefix+shift+d only closes the workspace.
+remove_worktree = "prefix+ctrl+d"
 # prefix+g is taken by lazygit below, same as tmux
 goto = "prefix+slash"
 edit_scrollback = "prefix+e"
