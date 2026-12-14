@@ -19,18 +19,30 @@ restarts it, because a restart kills every pane and agent. A herdr bump therefor
 only takes effect at the next reboot or with a deliberate restart (§4).
 `herdr server stop` stops it for good (until reboot); a crash restarts it.
 
-## 1. Attach from a client (once per machine)
+## 1. Attach from a client
 
-From callisto or a Mac (herdr is installed on both by `modules/herdr`):
+The saved machines are declared in `modules/herdr/default.nix` (`machines`):
+every host gets the same list minus itself, so `herdr` on a Mac shows jupiter
+and callisto next to Local, on callisto it shows jupiter, on jupiter callisto.
 
-```bash
-herdr machine add sv@jupiter.local --label jupiter
-herdr                                   # jupiter now shows in the sidebar next to Local
-```
+| Label | SSH target | Reachable from |
+| --- | --- | --- |
+| `jupiter` | `sv@jupiter.vezzalini.org` | LAN, and anywhere through Tailscale |
+| `callisto` | `sv@callisto.local` | LAN only (avahi) |
 
-`machine add` finds the running server on jupiter and saves the profile. If it
-offers to *install* herdr, something is wrong: the Nix one is on jupiter's PATH
-and the service should already be running; answer No and see §5.
+Each switch merges them into herdr's own file,
+`~/.local/state/herdr/client/endpoints.json` (herdr rewrites it, so it is not a
+Nix symlink). Machines added by hand with `herdr machine add` stay;
+`herdr machine disable <id>` on a managed one sticks across switches. To add a
+host, add a line to `machines` and authorize the other hosts' SSH keys on it.
+
+A machine only connects if the client's SSH key is in the target's
+`openssh.authorizedKeys.keys`, and the target's herdr server is running (always
+on jupiter; on callisto only while herdr is open there), otherwise its row shows
+Attention. The first connection may need `herdr machine reconnect <label>` in a
+terminal to accept the host key. If a setup prompt offers to *install* herdr on
+jupiter, something is wrong: the Nix one is on its PATH and the service should
+already be running; answer No and see §5.
 
 One-off attach without saving a machine (jupiter's whole UI in this terminal,
 local keybindings):

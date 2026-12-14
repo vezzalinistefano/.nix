@@ -1,9 +1,48 @@
 {
   inputs,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
+let
+  # Saved SSH machines, the same list on every host (each one skips itself), so
+  # the herdr sidebar shows all of them next to Local. Keyed by networking.hostName.
+  # A target only connects if this host's SSH key is authorized there
+  # (users.users.<name>.openssh.authorizedKeys.keys in the target's host config).
+  machines = {
+    jupiter = "sv@jupiter.vezzalini.org"; # LAN, and anywhere through Tailscale
+    callisto = "sv@callisto.local"; # avahi: LAN only
+  };
+
+  # herdr wants a 32 hex char id; derive it from the label so it never changes
+  managed = lib.mapAttrsToList (label: target: {
+    id = builtins.substring 0 32 (builtins.hashString "sha256" "herdr-machine:${label}");
+    inherit label target;
+    session = "default";
+    enabled = true;
+  }) (lib.filterAttrs (name: _: name != osConfig.networking.hostName) machines);
+
+  # Merged into herdr's catalog rather than owning it: herdr rewrites the file
+  # (machine add/rename/disable) and refuses to write through a symlink. A managed
+  # entry replaces any profile with the same id, label or target; its enabled flag
+  # survives (`herdr machine disable` sticks); profiles added by hand stay.
+  mergeMachines = pkgs.writeText "herdr-merge-machines.jq" ''
+    ($managed | map(.id)) as $ids
+    | ($managed | map(.label)) as $labels
+    | ($managed | map(.target)) as $targets
+    | (.ssh // []) as $old
+    | .version = 1
+    | .ssh = (
+        [ $old[]
+          | select(.id as $x | $ids | index($x) | not)
+          | select(.label as $x | $labels | index($x) | not)
+          | select(.target as $x | $targets | index($x) | not) ]
+        + [ $managed[] | . as $m
+            | .enabled = ([ $old[] | select(.id == $m.id) | .enabled ] | if length > 0 then .[0] else true end) ]
+      )
+  '';
+in
 {
   home.packages = [
     inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.herdr
@@ -21,6 +60,30 @@
     if [ ! -e "$HOME/.config/herdr/config.toml" ]; then
       run mkdir -p "$HOME/.config/herdr"
       run install -m 644 ${./config.toml} "$HOME/.config/herdr/config.toml"
+    fi
+  '';
+
+  # Saved machines (`herdr machine list`), see `machines` above
+  home.activation.herdrMachines = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    herdrDir="''${XDG_STATE_HOME:-$HOME/.local/state}/herdr/client"
+    herdrFile="$herdrDir/endpoints.json"
+    run mkdir -p "$herdrDir"
+    if [ -e "$herdrFile" ]; then
+      herdrOld=$(cat "$herdrFile")
+    else
+      herdrOld='{"version":1,"ssh":[]}'
+    fi
+    if herdrNew=$(printf '%s' "$herdrOld" | ${pkgs.jq}/bin/jq \
+        --argjson managed ${lib.escapeShellArg (builtins.toJSON managed)} \
+        -f ${mergeMachines}); then
+      if [ "$herdrNew" != "$herdrOld" ]; then
+        herdrTmp=$(mktemp "$herdrDir/.endpoints.XXXXXX")
+        printf '%s\n' "$herdrNew" > "$herdrTmp"
+        run chmod 600 "$herdrTmp"
+        run mv "$herdrTmp" "$herdrFile"
+      fi
+    else
+      warnEcho "herdr: $herdrFile is not valid JSON, saved machines left unchanged"
     fi
   '';
 }

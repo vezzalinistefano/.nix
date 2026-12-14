@@ -3,8 +3,8 @@
 # boot, `users.users.<name>.linger = true` in the host config).
 #
 # Clients attach over SSH, the herdr binary here is the one ../herdr installs:
-#   herdr machine add sv@jupiter.local --label jupiter   # once per client
-#   herdr --remote sv@jupiter.local                       # or a one-off attach
+# every host already has it as a saved machine (`machines` in ../herdr), or
+#   herdr --remote sv@jupiter.local                       # one-off attach
 # See docs/wiki/jupiter-herdr.md.
 {
   inputs,
