@@ -30,6 +30,7 @@ done
 have authelia-oidc-issuer-key || put authelia-oidc-issuer-key "$(run openssl genrsa 4096 2>/dev/null)"
 
 if ! have "authelia-$user-password-hash"; then
+  [ -t 0 ] || { echo "The password prompts need a terminal: run this in a shell, not through a pipe." >&2; exit 1; }
   read -r -s -p "Authelia password for $user (hidden): " pw; echo
   read -r -s -p "Again: " pw2; echo
   [ -n "$pw" ] && [ "$pw" = "$pw2" ] || { echo "Empty or different: nothing changed." >&2; exit 1; }
@@ -40,6 +41,7 @@ fi
 
 # Gmail app password for the one-time codes (myaccount.google.com/apppasswords)
 if ! have authelia-smtp-password; then
+  [ -t 0 ] || { echo "The password prompts need a terminal: run this in a shell, not through a pipe." >&2; exit 1; }
   read -r -s -p "Gmail app password for Authelia's e-mails (hidden): " smtp; echo
   [ -n "$smtp" ] || { echo "Empty: nothing changed." >&2; exit 1; }
   put authelia-smtp-password "${smtp// /}"
@@ -59,6 +61,16 @@ have agentgateway-client-key || put agentgateway-client-key "$(random)"
 if [ "$host" = jupiter ] && [ -e secrets/callisto.yaml ] &&
   [ "$(get agentgateway-client-key secrets/callisto.yaml 2>/dev/null)" != "$(get agentgateway-client-key)" ]; then
   put agentgateway-client-key "$(get agentgateway-client-key)" secrets/callisto.yaml
+fi
+
+# Tokens that only exist once the services run (made in their UIs, then stored
+# with scripts/set-secret.sh). sops-nix fails the whole activation on a missing
+# secret, so a placeholder keeps the first deploy going; the service using it
+# just fails to log in until the real token is set.
+if [ "$host" = jupiter ]; then
+  for name in n8n-mcp-token paperless-gpt-api-token; do
+    have "$name" || put "$name" "placeholder-set-me"
+  done
 fi
 
 echo "Done. Commit secrets/ (callisto.yaml too, if it changed), then deploy."
