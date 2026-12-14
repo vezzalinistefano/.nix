@@ -36,12 +36,12 @@ clients, list the first path segment in `forwardAuth.bypassPaths`.
 
 ## 1. First setup (once)
 
-Make a Gmail app password first: https://myaccount.google.com/apppasswords
-(it needs 2-Step Verification on the Google account). Authelia sends its
-one-time codes through it, from and to `ste.vezzalini@gmail.com`.
+Authelia e-mails its one-time codes to `sv@jupiter.vezzalini.org`, a mailbox on
+jupiter's own mail server: nothing goes through Google. Add that mailbox to Mail
+first ([jupiter-mail.md](jupiter-mail.md)).
 
 ```bash
-scripts/authelia-secrets.sh jupiter sv   # clients open-webui + paperless; asks for your new password and the app password
+scripts/authelia-secrets.sh jupiter sv   # clients open-webui + paperless; asks for your new password; makes the mailbox password
 git add secrets/jupiter.yaml && git commit -m "chore(secrets): authelia" && git push
 nsync
 ```
@@ -72,9 +72,9 @@ The script only creates the secrets that are missing, so you can run it again sa
 
 ## 3. Troubleshooting
 
-- **No e-mail arrives / Authelia does not start**: it checks SMTP at startup; a
-  wrong or revoked app password shows in `journalctl -u authelia-main`. Make a
-  new one and store it with `scripts/set-secret.sh jupiter authelia-smtp-password`.
+- **No e-mail arrives**: Authelia starts even when mail fails; the error is in
+  `journalctl -u authelia-main`, the delivery in `journalctl -u maddy`
+  ([jupiter-mail.md](jupiter-mail.md)).
 - **Redirect loop or 401 on every page**: check that the clock is right and that the
   cookie domain is `jupiter.vezzalini.org` (an IP or `jupiter.local` cannot use it).
 - **The chat says the credits tool fails**: Open WebUI's requests do not come from

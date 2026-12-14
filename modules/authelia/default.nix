@@ -90,18 +90,28 @@ in
           options = {
             address = lib.mkOption {
               type = lib.types.str;
-              default = "submission://smtp.gmail.com:587";
+              default = "smtp://127.0.0.1:25";
+              description = "The house's own mail server by default (modules/home-mail).";
             };
-            username = lib.mkOption { type = lib.types.str; };
+            username = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "SMTP login; null sends without one (the local server).";
+            };
             sender = lib.mkOption {
               type = lib.types.str;
-              example = "Authelia <me@gmail.com>";
-              description = "From address; Gmail only accepts the account's own address.";
+              example = "Authelia <authelia@example.org>";
             };
             passwordSecret = lib.mkOption {
-              type = lib.types.str;
-              default = "authelia-smtp-password";
-              description = "Sops secret with the SMTP password (a Gmail app password).";
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Sops secret with the SMTP password, when username is set.";
+            };
+            tlsServerName = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "mail.example.org";
+              description = "Name to check the server's certificate against, when the address is an IP.";
             };
           };
         }
@@ -144,7 +154,9 @@ in
     }
     // lib.mapAttrs' (n: _: lib.nameValuePair "authelia-${n}-password-hash" secret) cfg.users
     // lib.mapAttrs' (n: _: lib.nameValuePair "authelia-${n}-client-digest" secret) cfg.oidcClients
-    // lib.optionalAttrs (cfg.smtp != null) { ${cfg.smtp.passwordSecret} = secret; };
+    // lib.optionalAttrs (cfg.smtp != null && cfg.smtp.passwordSecret != null) {
+      ${cfg.smtp.passwordSecret} = secret;
+    };
 
     # Rendered at activation, so no hash or digest ever lands in the store
     sops.templates."authelia-users.yml" = {
@@ -185,7 +197,7 @@ in
         oidcHmacSecretFile = path "authelia-oidc-hmac-secret";
         oidcIssuerPrivateKeyFile = path "authelia-oidc-issuer-key";
       };
-      environmentVariables = lib.optionalAttrs (cfg.smtp != null) {
+      environmentVariables = lib.optionalAttrs (cfg.smtp != null && cfg.smtp.passwordSecret != null) {
         AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE = path cfg.smtp.passwordSecret;
       };
       settingsFiles = lib.optional (
@@ -249,7 +261,11 @@ in
               # Authelia starts anyway and only the e-mails fail (see the journal)
               disable_startup_check = true;
               smtp = {
-                inherit (cfg.smtp) address username sender;
+                inherit (cfg.smtp) address sender;
+              }
+              // lib.optionalAttrs (cfg.smtp.username != null) { inherit (cfg.smtp) username; }
+              // lib.optionalAttrs (cfg.smtp.tlsServerName != null) {
+                tls.server_name = cfg.smtp.tlsServerName;
               };
             }
           else
