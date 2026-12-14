@@ -245,6 +245,9 @@ in
         notifier =
           if cfg.smtp != null then
             {
+              # A broken mail login must not take every login down with it:
+              # Authelia starts anyway and only the e-mails fail (see the journal)
+              disable_startup_check = true;
               smtp = {
                 inherit (cfg.smtp) address username sender;
               };

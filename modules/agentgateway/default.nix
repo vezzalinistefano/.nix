@@ -191,8 +191,18 @@ in
       ++ lib.concatMap (s: lib.optional (s.tokenSecret != null) s.tokenSecret) cfg.mcpServers
     ) (_: { });
 
-    # JSON is YAML; rendered with the secrets filled in, readable by root only
+    # The image runs as uid 65532 (distroless "nonroot"): a host user with that
+    # uid owns the rendered config, so the container can read it and nobody else
+    users.users.agentgateway = {
+      isSystemUser = true;
+      uid = 65532;
+      group = "agentgateway";
+    };
+    users.groups.agentgateway.gid = 65532;
+
+    # JSON is YAML; rendered with the secrets filled in, readable by that user only
     sops.templates."agentgateway.yaml" = {
+      owner = "agentgateway";
       content = builtins.toJSON gatewayConfig;
       restartUnits = [ "podman-agentgateway.service" ];
     };
