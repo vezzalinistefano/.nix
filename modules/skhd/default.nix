@@ -32,6 +32,28 @@ let
 
     exec /usr/bin/open -na ${ghostty} --args -e "$herdr"
   '';
+
+  # Minimal app launcher, the macOS stand-in for fuzzel: list the .app bundles, pick
+  # one in choose (a bare fuzzy picker, https://github.com/chipsenkbeil/choose), open it.
+  # Opened by path, not by name, so nix-installed apps (not registered with
+  # LaunchServices, see above) start too.
+  launcher = pkgs.writeShellScript "launcher" ''
+    dirs=(
+      /Applications /Applications/Utilities
+      /System/Applications /System/Applications/Utilities
+      "/Applications/Nix Apps" "$HOME/Applications" "$HOME/Applications/Home Manager Apps"
+    )
+    apps=$(/usr/bin/find "''${dirs[@]}" -maxdepth 1 -name '*.app' 2>/dev/null)
+
+    pick=$(printf '%s\n' "$apps" | /usr/bin/sed 's|.*/||; s|\.app$||' | /usr/bin/sort -u \
+      | ${pkgs.choose-gui}/bin/choose)
+    [ -n "$pick" ] || exit 0
+
+    # First path ending in "/<pick>.app" (awk, so names with regex characters match literally)
+    path=$(printf '%s\n' "$apps" | /usr/bin/awk -v n="/$pick.app" \
+      'substr($0, length($0) - length(n) + 1) == n { print; exit }')
+    exec /usr/bin/open "$path"
+  '';
 in
 {
   services = {
@@ -42,6 +64,9 @@ in
       skhdConfig = ''
         # Ghostty running herdr
         cmd + alt - return : ${ghostty-herdr}
+
+        # App launcher (choose). On trial next to Raycast, which keeps cmd - space
+        alt - space : ${launcher}
       '';
     };
   };

@@ -11,7 +11,10 @@ Usage:
   scripts/check-pins.py apply <name>    # rewrite the pin (and flake.lock) for one
 
 Only stable versions count: X.Y or X.Y.Z with an optional leading "v", no
--rc/-beta suffix, and the new tag keeps the current tag's "v" style. Rolling
+-rc/-beta suffix, and the new tag keeps the current tag's "v" style. Trusted
+third-party images are read the same way: linuxserver's 4.5.2-ls210 (the -lsNNN
+build number counts, so a rebuild of the same version is an update) and hotio's
+release-4.5.2. Rolling
 projects that tag every build as <date>-<commit> (SearXNG: 2026.12.6-410179429)
 are compared by the date part, and only against tags of the same shape. An OCI pin
 may also set "track" to a channel tag (n8n: "stable"; its higher numbers can be
@@ -31,7 +34,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OCI_FILE = ROOT / "pins" / "oci-images.json"
 FLAKE = ROOT / "flake.nix"
-STABLE = re.compile(r"^(v?)(\d+)\.(\d+)(?:\.(\d+))?(-[0-9a-f]{7,})?$")
+# prefix ("v", hotio's "release-" or none), X.Y[.Z], then an optional -<commit>
+# (rolling builds) or linuxserver's -lsNNN build number.
+STABLE = re.compile(r"^(v?|release-)(\d+)\.(\d+)(?:\.(\d+))?(?:(-[0-9a-f]{7,})|-ls(\d+))?$")
 # `name = { url = "github:owner/repo/ref"; ...` or `name.url = "github:owner/repo/ref";`
 FLAKE_INPUT = re.compile(
     r'^\s*(?P<name>[A-Za-z0-9_-]+)(?:\s*=\s*\{\s*url|\.url)\s*=\s*'
@@ -48,13 +53,13 @@ def version(tag: str):
     m = STABLE.match(tag)
     if not m:
         return None
-    return tuple(int(x or 0) for x in m.group(2, 3, 4))
+    return tuple(int(x or 0) for x in m.group(2, 3, 4, 6))
 
 
 def style(tag: str):
-    """("v" or "", has a -<commit> suffix): a newer tag must look the same."""
+    """(prefix, has a -<commit> suffix, has a -lsNNN suffix): a newer tag must look the same."""
     m = STABLE.match(tag)
-    return (m.group(1), bool(m.group(5)))
+    return (m.group(1), bool(m.group(5)), bool(m.group(6)))
 
 
 def newer(current: str, candidates: list[str]) -> list[str]:

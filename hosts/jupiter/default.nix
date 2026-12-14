@@ -1,7 +1,7 @@
 # jupiter: x86_64 physical server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM)
 # that used to run Proxmox 9 on the NVMe (hostname `solaris`, 192.168.1.35).
-# Headless: SSH, avahi and autoUpgrade, no desktop. The Samsung SATA disk holds
-# a Windows install and is left alone. Installed with nixos-anywhere, see
+# Headless: SSH, avahi and autoUpgrade, no desktop. Also the home NAS and
+# media server (modules/nas, modules/media-stack). Installed with nixos-anywhere, see
 # docs/wiki/jupiter-setup.md; upkeep in docs/wiki/jupiter-maintenance.md.
 {
   config,
@@ -10,6 +10,9 @@
   username,
   ...
 }:
+let
+  media = name: "http://127.0.0.1:${toString config.services.media-stack.ports.${name}}";
+in
 {
   imports = [
     inputs.disko.nixosModules.disko
@@ -19,8 +22,11 @@
     # The home page at https://jupiter.vezzalini.org
     ./homepage.nix
     ../../modules/ai-credits
+    ../../modules/health-hub
     ../../modules/llm-chat
+    ../../modules/media-stack
     ../../modules/n8n
+    ../../modules/nas
     ../../modules/reverse-proxy
   ];
 
@@ -69,6 +75,45 @@
     hosts.code.upstream = "http://127.0.0.1:${
       toString config.home-manager.users.${username}.services.opencode-server.port
     }";
+    # Health dashboard: Grafana over Garmin + OMRON + TrainerDay (modules/health-hub)
+    hosts.health.upstream = "http://127.0.0.1:${toString config.services.health-hub.grafanaPort}";
+    # Media server and downloaders (modules/media-stack, docs/wiki/jupiter-media.md)
+    hosts.jellyfin.upstream = media "jellyfin";
+    hosts.sonarr.upstream = media "sonarr";
+    hosts.radarr.upstream = media "radarr";
+    hosts.prowlarr.upstream = media "prowlarr";
+    hosts.bazarr.upstream = media "bazarr";
+    hosts.qbittorrent.upstream = media "qbittorrent";
+    hosts.sabnzbd.upstream = media "sabnzbd";
+  };
+
+  # NAS: mixed disks in one mergerfs pool at /data, Samba share `data`, SnapRAID
+  # once a parity disk is listed (modules/nas, docs/wiki/jupiter-nas.md).
+  # A new disk: format it ext4 (see the wiki), add its by-id partition here.
+  services.nas = {
+    enable = true;
+    users = [ username ];
+    dataDisks = {
+      # disk1: the 4 TB Seagate from solaris, once moved (its data stays as is)
+      # Seagate Barracuda 1 TB (ST1000DM003), SATA
+      disk2 = "/dev/disk/by-id/ata-ST1000DM003-1ER162_W4Y3S8GF-part1";
+    };
+    # The biggest disk to come becomes parity (>= the biggest data disk)
+    parityDisks = { };
+    # Samsung 860 EVO 500 GB, once it is detected again: downloads in progress
+    # fastDisk = "/dev/disk/by-id/ata-Samsung_SSD_860_EVO_500GB_<serial>-part1";
+  };
+
+  # Jellyfin, Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, SABnzbd on the pool
+  # (modules/media-stack, docs/wiki/jupiter-media.md)
+  services.media-stack.enable = true;
+
+  # One health database from TrainerDay (via intervals.icu), OMRON connect and
+  # Garmin Connect, Grafana at https://health.jupiter.vezzalini.org; the 07:00
+  # Telegram brief is the n8n workflow "Health brief" (docs/wiki/jupiter-health.md)
+  services.health-hub = {
+    enable = true;
+    url = "https://health.${config.services.reverse-proxy.domain}";
   };
 
   # n8n at https://n8n.jupiter.vezzalini.org (container, modules/n8n)
@@ -286,9 +331,9 @@
   # Firmware updates: `fwupdmgr refresh && fwupdmgr update`
   services.fwupd.enable = true;
 
-  # Disk health: smartd watches the NVMe (and the Windows SATA disk) and logs
-  # failures to the journal; scripts/server-health.sh reads them.
-  # By hand: `sudo smartctl -a /dev/nvme0n1`
+  # Disk health: smartd watches every disk (NVMe and the NAS disks, self-tests
+  # set in modules/nas) and logs failures to the journal; scripts/server-health.sh
+  # reads them. By hand: `sudo smartctl -a /dev/nvme0n1`
   services.smartd.enable = true;
 
   environment.systemPackages = with pkgs; [

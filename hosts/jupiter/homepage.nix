@@ -20,6 +20,13 @@ let
   site = name: "https://${name}.${domain}";
   opencodePort = config.home-manager.users.${username}.services.opencode-server.port;
   creditsPort = config.services.ai-credits.port;
+  # A media app: its page and an up/down check on its local port (modules/media-stack)
+  app = a: {
+    href = site a.host;
+    description = a.text;
+    inherit (a) icon;
+    siteMonitor = local config.services.media-stack.ports.${a.host};
+  };
   # The credits page's /balances, in its provider order (hosts/jupiter/default.nix)
   balance = i: name: {
     field = "providers.${toString i}.balances.0.amount";
@@ -50,6 +57,14 @@ in
           style = "row";
           columns = 3;
         };
+        Media = {
+          style = "row";
+          columns = 4;
+        };
+        Health = {
+          style = "row";
+          columns = 3;
+        };
       };
     };
 
@@ -64,6 +79,13 @@ in
           tempmax = 90;
           uptime = true;
           disk = "/";
+          units = "metric";
+        };
+      }
+      {
+        resources = {
+          label = "pool";
+          disk = config.services.nas.poolPath;
           units = "metric";
         };
       }
@@ -127,6 +149,64 @@ in
               icon = "n8n.png";
               siteMonitor = local config.services.n8n-container.port;
             };
+          }
+        ];
+      }
+      {
+        Health = [
+          {
+            Grafana = {
+              href = site "health";
+              description = "Garmin, OMRON and TrainerDay on one timeline";
+              icon = "grafana.png";
+              siteMonitor = local config.services.health-hub.grafanaPort;
+            };
+          }
+        ];
+      }
+      {
+        Media = map (a: { ${a.name} = app a; }) [
+          {
+            name = "Jellyfin";
+            host = "jellyfin";
+            text = "Films and series, hardware transcoding";
+            icon = "jellyfin.png";
+          }
+          {
+            name = "Sonarr";
+            host = "sonarr";
+            text = "Series";
+            icon = "sonarr.png";
+          }
+          {
+            name = "Radarr";
+            host = "radarr";
+            text = "Films";
+            icon = "radarr.png";
+          }
+          {
+            name = "Bazarr";
+            host = "bazarr";
+            text = "Subtitles";
+            icon = "bazarr.png";
+          }
+          {
+            name = "Prowlarr";
+            host = "prowlarr";
+            text = "Indexers";
+            icon = "prowlarr.png";
+          }
+          {
+            name = "SABnzbd";
+            host = "sabnzbd";
+            text = "Usenet downloads";
+            icon = "sabnzbd.png";
+          }
+          {
+            name = "qBittorrent";
+            host = "qbittorrent";
+            text = "Torrents";
+            icon = "qbittorrent.png";
           }
         ];
       }

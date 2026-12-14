@@ -12,15 +12,30 @@ Mac GUI apps keep their own rules (nixpkgs vs Homebrew cask):
 | # | When | How | Version pin | Updates |
 | --- | --- | --- | --- | --- |
 | 1 | In **nixpkgs and in the binary cache** | native: package, or its NixOS/home-manager module | `flake.lock` (nixpkgs) | weekly flake.lock PR, auto-merged after a 3-day cooldown |
-| 2 | Not in nixpkgs, **or in nixpkgs but not cached** (unfree, broken on Hydra), and an **official OCI image** exists | container: `virtualisation.oci-containers` (podman), wrapped in a module | `pins/oci-images.json`: **tag + digest** | weekly PR per image (`update-pins.yml`), merged by hand |
+| 2 | Not in nixpkgs, **or in nixpkgs but not cached** (unfree, broken on Hydra), and an **OCI image** exists from the project or a **trusted publisher** (§1.1) | container: `virtualisation.oci-containers` (podman), wrapped in a module | `pins/oci-images.json`: **tag + digest** | weekly PR per image (`update-pins.yml`), merged by hand |
 | 3 | Neither | build from source: a flake input pinned to a **release tag** | `flake.nix` URL `github:owner/repo/vX.Y.Z` + `flake.lock` | weekly PR per input (`update-pins.yml`), merged by hand |
+
+### 1.1 Trusted image publishers
+
+For tier 2, an image from the project itself comes first. When the project
+publishes none, or only a `latest` tag, these third-party publishers are
+accepted: they rebuild on every upstream release, publish versioned tags and
+have a long track record.
+
+| Publisher | Registry | Notes |
+| --- | --- | --- |
+| linuxserver.io | `lscr.io/linuxserver/<app>` (also `ghcr.io/linuxserver/<app>`) | `PUID`/`PGID`/`UMASK` env, config in `/config`; tags like `4.5.2-ls210` (pin the full `-lsNNN` tag) |
+| hotio | `ghcr.io/hotio/<app>` | `PUID`/`PGID`/`UMASK` env; tags like `release-4.5.2` |
+
+Anyone else still needs to be the project's own image. The pin rules are the
+same: tag **and** digest in `pins/oci-images.json`.
 
 Never `latest`, `main`, `master` or any moving reference for tiers 2 and 3. The
 `services.llm-chat` module even asserts it (`@sha256:` required).
 
 Why "and in the cache" for tier 1: an uncached package is compiled on the host,
 at install and again on every version bump in the nightly auto-upgrade (Open
-WebUI: ~20 min of frontend build). An official image is the same software,
+WebUI: ~20 min of frontend build). A prebuilt image is the same software,
 prebuilt.
 
 ## 2. The checks
@@ -36,7 +51,7 @@ nix path-info --store https://cache.nixos.org "$p" && echo cached
 # A ready NixOS service module? (prefer it to a bare package)
 nix eval .#nixosConfigurations.<host>.options.services --apply 'o: o ? <name>'
 
-# Tier 2: official image and its stable tags (prefer the project's own registry/org)
+# Tier 2: image and its stable tags (the project's own registry/org first, else a trusted publisher, §1.1)
 nix run nixpkgs#skopeo -- list-tags docker://ghcr.io/<org>/<image> | jq -r '.Tags[]' | grep -E '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail
 nix run nixpkgs#skopeo -- inspect --format '{{.Digest}}' docker://ghcr.io/<org>/<image>:<tag>
 

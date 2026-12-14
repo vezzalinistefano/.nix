@@ -72,6 +72,13 @@
       url = "github:herdrdev/herdr/v0.9.5";
     };
 
+    # OMRON connect → Garmin Connect bridge (modules/health-hub), not in nixpkgs.
+    # Upstream publishes no release tags: pinned to a commit, moved by hand.
+    omramin = {
+      url = "github:bugficks/omramin/f6b6623d640cbfd78dac0e2dcbf5e908e30ab93f";
+      flake = false;
+    };
+
     # Synaptics 06cb:009a fingerprint reader (callisto): libfprint has no driver for it.
     # Ships python-validity/open-fprintd and a TOD driver fork. nixpkgs is followed so the
     # TOD driver is built against the same libfprint the system loads it into.
