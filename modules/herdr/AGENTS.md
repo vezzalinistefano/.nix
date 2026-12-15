@@ -49,11 +49,12 @@ source in the store). Do not guess option names.
 
 ## Rules
 
-- `modules/herdr/config.toml` is only a **seed**: herdr rewrites the live
-  `~/.config/herdr/config.toml`, and the seed is only copied when that file is
-  missing. Edit the seed and say in your report how Ste applies the change to the
-  live file (copy it and run `herdr server reload-config`). **Never touch the live
-  file or the running server**, because agents are working in it right now.
+- `modules/herdr/config.toml` is the source of truth: every switch after it
+  changed copies it over the live `~/.config/herdr/config.toml` (previous one in
+  `config.toml.bak`) and reloads the running server. Edit the repo file and say
+  in your report that it applies at the next `drs`/`nsync`. **Do not edit the
+  live file or restart the running server yourself**, because agents are working
+  in it right now.
 - If the theme moves to Nix (generated from stylix), the file stops being purely
   writable. Propose this, weigh what Ste would lose (the Settings UI writes the
   file), and do not do it without asking.

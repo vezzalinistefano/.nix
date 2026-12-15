@@ -65,23 +65,13 @@ The sidebar sorts agents by attention: blocked first, then done, then working.
 | `prefix+s` | settings (choosing a theme there turns off the light/dark switch) |
 | `herdr config check` | validate the config |
 
-`modules/herdr/config.toml` only **seeds** the live file when it is missing; herdr
-rewrites the live file itself. To take a new seed, back up the live file, copy the
-seed over it from the repo checkout and reload (panes and agents keep running):
-
-```bash
-# callisto (repo in ~/.nix); on a Mac the repo is /private/etc/nix-darwin
-cp ~/.config/herdr/config.toml ~/.config/herdr/config.toml.bak
-install -m 644 ~/.nix/modules/herdr/config.toml ~/.config/herdr/config.toml
-herdr config check && herdr server reload-config
-
-# jupiter (no checkout there): push the same file over SSH
-ssh sv@jupiter.local cp .config/herdr/config.toml .config/herdr/config.toml.bak
-scp ~/.nix/modules/herdr/config.toml sv@jupiter.local:.config/herdr/config.toml
-ssh sv@jupiter.local 'herdr config check && herdr server reload-config'
-```
-
-Anything changed through Settings since the last seed is in the `.bak` file.
+The repo's `modules/herdr/config.toml` is the source of truth. herdr needs a
+writable file (Settings rewrites it), so it is copied, not linked: every switch
+(`drs`, `nsync`) after the repo copy changed replaces the live file and reloads
+the running server (panes and agents keep running). The previous live file is
+kept as `~/.config/herdr/config.toml.bak`, so a change made in Settings lasts
+until the next change of the repo copy: move the ones worth keeping into the
+repo file.
 
 The theme is Modus (Vivendi, and Operandi when the terminal background is light, as
 on callisto's `light` specialisation); see [theming.md](theming.md). Remote use and the

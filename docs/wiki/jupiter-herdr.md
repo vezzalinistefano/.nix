@@ -12,7 +12,7 @@ Day-to-day keys and CLI: [herdr-cheatsheet.md](herdr-cheatsheet.md).
 | `herdr server` as a systemd **user** service `herdr.service` | `modules/herdr-server/default.nix` |
 | Imported on headless hosts, with `claude-code` and `direnv` | `home/server/default.nix` |
 | `linger = true` for `sv` (user services start at boot, survive logout) | `hosts/jupiter/default.nix` |
-| herdr itself (pinned version, seeds `~/.config/herdr/config.toml`) | `modules/herdr`, flake input `herdr` |
+| herdr itself (pinned version, installs `~/.config/herdr/config.toml` from the repo copy) | `modules/herdr`, flake input `herdr` |
 
 The unit is marked `X-RestartIfChanged=false`: an upgrade never
 restarts it, because a restart kills every pane and agent. A herdr bump therefore

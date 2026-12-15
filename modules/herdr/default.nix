@@ -48,8 +48,11 @@ in
     inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.herdr
   ];
 
-  # config.toml stays writable because herdr rewrites it (onboarding, Settings UI):
-  # the repo copy only seeds it when absent.
+  # config.toml stays a writable file because herdr rewrites it (onboarding, Settings
+  # UI), but the repo copy wins: every switch after ./config.toml changed replaces the
+  # live file (the previous one is kept as config.toml.bak) and reloads a running
+  # server, which keeps panes and agents. Changes made in Settings last until the
+  # next change of the repo copy: put the ones worth keeping in ./config.toml.
   # Plugins are installed imperatively (pinned refs):
   #   herdr plugin install paulbkim-dev/vim-herdr-navigation --yes
   #   herdr plugin install thanhdat77/herdr-navigator --ref v0.3.6 --yes
@@ -57,9 +60,19 @@ in
   # vim-herdr-navigation's shell passthrough (Ctrl+L/K stay with the shell) comes
   # from HERDR_NAV_PASSTHROUGH_RE, set in modules/hyprland for the greetd session.
   home.activation.herdrConfigSeed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    if [ ! -e "$HOME/.config/herdr/config.toml" ]; then
-      run mkdir -p "$HOME/.config/herdr"
-      run install -m 644 ${./config.toml} "$HOME/.config/herdr/config.toml"
+    herdrLive="$HOME/.config/herdr/config.toml"
+    # Remembers which repo copy was installed last (its store path changes with its content)
+    herdrStamp="''${XDG_STATE_HOME:-$HOME/.local/state}/herdr/config-seed"
+    if [ ! -e "$herdrLive" ] || [ "$(cat "$herdrStamp" 2>/dev/null)" != "${./config.toml}" ]; then
+      run mkdir -p "$HOME/.config/herdr" "$(dirname "$herdrStamp")"
+      if [ -e "$herdrLive" ] && ! cmp -s "$herdrLive" ${./config.toml}; then
+        run cp -p "$herdrLive" "$herdrLive.bak"
+      fi
+      run install -m 644 ${./config.toml} "$herdrLive"
+      run sh -c 'printf "%s\n" "$1" > "$2"' sh "${./config.toml}" "$herdrStamp"
+      run ${
+        inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.herdr
+      }/bin/herdr server reload-config >/dev/null 2>&1 || true
     fi
   '';
 
