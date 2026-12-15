@@ -7,38 +7,68 @@
   },
   "n8n": {
     "image": "docker.io/n8nio/n8n",
-    "tag": "3.5.5",
-    "digest": "sha256:20463bad8ef47097b348600b0fdad221b45776ef355e490b4c12af74ced90e2d",
+    "tag": "3.5.8",
+    "digest": "sha256:ff6579e7045a8916ea101cc11081ed7a3593d5cab61ad31d07fa48d2e1155f9b",
     "track": "stable",
     "usedBy": "modules/n8n"
   },
   "searxng": {
     "image": "docker.io/searxng/searxng",
-    "tag": "2026.12.6-410179429",
-    "digest": "sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581",
+    "tag": "2026.12.12-24d2ed53d",
+    "digest": "sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0",
     "track": "latest",
     "usedBy": "modules/llm-chat"
   },
   "open-terminal": {
     "image": "ghcr.io/open-webui/open-terminal",
-    "tag": "0.19.0",
-    "digest": "sha256:7573ee1240e3d175b768beeb5d93cd9448e55a3533739a3f12777d32e7b23fd3",
+    "tag": "0.19.2",
+    "digest": "sha256:edde57e1dc558e97d5585dc6ffa01a697fc4ed3f8dee49c097ef74979933bc5c",
     "usedBy": "modules/llm-chat"
   },
   "n8n-sandbox": {
     "image": "ghcr.io/n8n-io/n8n-sandbox-service-api",
-    "tag": "1.18.1",
-    "digest": "sha256:153d878573809d20e6e70b4b34f39fccc64fb8a4e8d1a32de3b1b13a9efe9e1e",
+    "tag": "1.19.0",
+    "digest": "sha256:052c3e2eb273d6b001307b878e6b8ce99467b3f18fbfeb810cea9909c92eac86",
     "also": {
       "runner": {
         "image": "ghcr.io/n8n-io/n8n-sandbox-service-runner-dind",
-        "digest": "sha256:de9d77c3438900c35a77399b43fd788a28c8015caf9c6f3ba26bd9afc0d1c08f"
+        "digest": "sha256:2bc1aae09488295fddd29e1af772f4b703a7807c1ab6773b3008d9d4026fd5f4"
       },
       "sandbox": {
         "image": "ghcr.io/n8n-io/n8n-sandbox-service-sandbox",
-        "digest": "sha256:c8d26dc6f9b66c06f3e6b32d66a3c2d13bf595b9eb3592181d7f9ef54b4464be"
+        "digest": "sha256:83d7cf8eb48ec0a5098f66fed2d02939490065f57e83f59a78e8fd9c0428d953"
       }
     },
     "usedBy": "modules/n8n"
+  },
+  "sabnzbd": {
+    "image": "lscr.io/linuxserver/sabnzbd",
+    "tag": "5.2.0-ls287",
+    "digest": "sha256:cdbf9cd78f076f619610afe6b426c8a56951d5f7d1a91a74aad9c4330ec9ac77",
+    "usedBy": "modules/media-stack"
+  },
+  "garmin-fetch": {
+    "image": "docker.io/thisisarpanghosh/garmin-fetch-data",
+    "tag": "v0.6.0",
+    "digest": "sha256:c0031d958821d36aa7e2cbfbccf5cd48be5f3276a029ce87eae372bb4174aaba",
+    "usedBy": "modules/health-hub"
+  },
+  "agentgateway": {
+    "image": "ghcr.io/agentgateway/agentgateway",
+    "tag": "v1.8.1",
+    "digest": "sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695",
+    "usedBy": "modules/agentgateway"
+  },
+  "paperless-gpt": {
+    "image": "ghcr.io/icereed/paperless-gpt",
+    "tag": "v0.31.0",
+    "digest": "sha256:d668941a829552cc0eddbc7c22506b3480dfbf61bd0d6eae881ad9fcfe2de70c",
+    "usedBy": "modules/paperless"
+  },
+  "paperless-ngx": {
+    "image": "ghcr.io/paperless-ngx/paperless-ngx",
+    "tag": "3.5.1",
+    "digest": "sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9",
+    "usedBy": "modules/paperless"
   }
 }

@@ -4,6 +4,7 @@
   imports = [
     ../../modules/brave
     ../../modules/dbeaver
+    ../../modules/dictate
     ../../modules/antigravity-cli
     ../../modules/linearmouse
     ../../modules/pam-reattach
@@ -17,6 +18,7 @@
     ../../modules/thunderbird
     ../../modules/utm
     ../../modules/vscode
+    ../../modules/yubikey
   ];
 
   # Deploys the NixOS hosts from the Mac (`nrs <host>` in modules/zsh)

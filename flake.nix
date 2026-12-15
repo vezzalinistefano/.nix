@@ -72,6 +72,13 @@
       url = "github:herdrdev/herdr/v0.9.5";
     };
 
+    # OMRON connect → Garmin Connect bridge (modules/health-hub), not in nixpkgs.
+    # Upstream publishes no release tags: pinned to a commit, moved by hand.
+    omramin = {
+      url = "github:bugficks/omramin/f6b6623d640cbfd78dac0e2dcbf5e908e30ab93f";
+      flake = false;
+    };
+
     # Synaptics 06cb:009a fingerprint reader (callisto): libfprint has no driver for it.
     # Ships python-validity/open-fprintd and a TOD driver fork. nixpkgs is followed so the
     # TOD driver is built against the same libfprint the system loads it into.
@@ -185,8 +192,8 @@
         '';
         contrast = pkgs.runCommand "contrast-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           cp ${self}/scripts/check-aaa-contrast.py .
-          cp ${self}/modules/stylix/schemes/svn-aaa-dark.yaml ./dark.yaml
-          cp ${self}/modules/stylix/schemes/svn-aaa-light.yaml ./light.yaml
+          cp ${self}/modules/stylix/schemes/modus-vivendi.yaml ./dark.yaml
+          cp ${self}/modules/stylix/schemes/modus-operandi.yaml ./light.yaml
           python3 check-aaa-contrast.py dark.yaml light.yaml
           touch $out
         '';

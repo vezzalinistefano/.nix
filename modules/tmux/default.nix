@@ -80,7 +80,7 @@ in
         set -g status-position bottom
 
         set -g status-right " [#[fg=colour76,bg=default]%T %F#[fg=white]] \
-        [#[fg=colour69]󱃾 #(kubectl config current-context)#[fg=white]]"
+        [#[fg=colour69]k8s #(kubectl config current-context)#[fg=white]]"
         set -g status-right-length 140
         set -g status-right-style default
         set -g status-style fg=white,bg=colour233
@@ -89,8 +89,8 @@ in
         set -g monitor-bell on
         set -g bell-action other
         set -g window-status-bell-style 'fg=colour233,bg=colour214,bold'
-        set -g window-status-format ' #I:#W#{?@claude, 󰚩,}#{window_flags} '
-        set -g window-status-current-format ' #I:#W#{?@claude, 󰚩,}#{window_flags} '
+        set -g window-status-format ' #I:#W#{?@claude, cc,}#{window_flags} '
+        set -g window-status-current-format ' #I:#W#{?@claude, cc,}#{window_flags} '
 
         # Popups: lazygit, and a persistent scratch Claude per session (prefix a toggles)
         bind g display-popup -E -w 90% -h 90% -d "#{pane_current_path}" lazygit
@@ -176,7 +176,7 @@ in
 # set -g status-position bottom
 #
 # set -g status-right " [#[fg=colour76,bg=default]%T %F#[fg=white]] \
-# [#[fg=colour69]󱃾 #(kubectl config current-context)#[fg=white]]"
+# [#[fg=colour69]k8s #(kubectl config current-context)#[fg=white]]"
 # set -g status-right-length 140
 # set -g status-right-style default
 # set -g status-style fg=white,bg=colour233

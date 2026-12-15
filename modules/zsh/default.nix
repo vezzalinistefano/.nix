@@ -128,8 +128,13 @@ in
     ))
   ];
 
+  # Starship's own plain-text preset: words like "git" and "py" instead of Nerd Font
+  # glyphs, which the font (Aporetic, modules/stylix) does not have.
   programs.starship = {
     enable = true;
+    settings = builtins.fromTOML (
+      builtins.readFile "${pkgs.starship}/share/starship/presets/plain-text-symbols.toml"
+    );
   };
 
   programs.zsh = {

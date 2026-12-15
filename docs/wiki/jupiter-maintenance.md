@@ -15,7 +15,7 @@ sections below.
 | Garbage collection | weekly, Mon 00:00 | `nix-gc` | deletes generations older than 7 days, then unreferenced store paths |
 | Store optimisation | daily | `nix-optimise` | hard-links identical files in `/nix/store` |
 | TRIM | weekly | `fstrim` | trims the NVMe |
-| Disk health | continuous | `smartd` | watches SMART on `nvme0n1` and `sda`, logs to the journal |
+| Disk health | continuous, self-tests daily/weekly | `smartd` | watches SMART on the NVMe and every NAS disk, logs to the journal ([jupiter-nas.md](jupiter-nas.md)) |
 | Firmware metadata | daily | `fwupd-refresh` | refreshes the LVFS metadata (installing stays manual) |
 | herdr server | always (user service, linger) | `herdr` (user) | persistent panes and agents; **not** restarted by upgrades, see [jupiter-herdr.md](jupiter-herdr.md) |
 
@@ -154,7 +154,8 @@ sudo smartctl -a /dev/nvme0n1
 
 Any non-zero `Critical Warning`, growing `Media and Data Integrity Errors` or
 `Available Spare` below its threshold: back up now and plan a replacement disk.
-Messages about `sda` concern the Windows disk only.
+Messages about other disks concern the NAS pool: see [jupiter-nas.md](jupiter-nas.md) §4.
+USB disks need `-d sat` with `smartctl`.
 
 ### 5.5 SSH noise
 

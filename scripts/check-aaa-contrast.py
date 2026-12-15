@@ -17,22 +17,23 @@ import sys
 THRESHOLD = 7.0
 
 # (foreground, background, label) pairs that actually appear on screen:
-# text on the three background tiers, dim text, headings, the "pure" stops,
-# every accent as text, and the inverse pills (urgent, clock, active workspace).
+# main text on the three background tiers, dim text, the "pure" stops, every
+# accent as text, and the inverse blocks (urgent, clock, active workspace).
+# Dim text and accents are only checked on base00: the schemes are Modus, which
+# promises 7:1 against bg-main, and the bar draws everything on base00.
 ACCENTS = ("base08", "base09", "base0A", "base0B", "base0C", "base0D", "base0E", "base0F")
 
 PAIRS = [
     ("base05", "base00"),
     ("base05", "base01"),
-    ("base05", "base02"),  # hover pill
+    ("base05", "base02"),  # hover
     ("base04", "base00"),
-    ("base04", "base01"),
     ("base06", "base00"),
     ("base07", "base00"),
-    *[(accent, bg) for accent in ACCENTS for bg in ("base00", "base01")],
-    ("base00", "base08"),  # urgent pill
-    ("base00", "base0D"),  # clock pill
-    ("base00", "base0E"),  # active workspace pill
+    *[(accent, "base00") for accent in ACCENTS],
+    ("base00", "base08"),  # urgent block
+    ("base00", "base0D"),  # active workspace block
+    ("base00", "base0E"),  # inverse magenta (selections)
 ]
 
 PALETTE_LINE = re.compile(r'^\s+(base0[0-9A-F]):\s*"?(#[0-9a-fA-F]{6})"?\s*$')

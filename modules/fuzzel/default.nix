@@ -22,17 +22,20 @@ let
 in
 {
   # Plain dmenu-style launcher: Wayland native, no extensions, no window switching
-  # or emoji picker. Stylix supplies the SVAAA colours and the popup font, so only
+  # or emoji picker. Stylix supplies the Modus colours and the popup font, so only
   # the shape is set here. Keys are in modules/hyprland.
   programs.fuzzel = {
     enable = true;
     settings = {
       main = {
-        terminal = lib.getExe pkgs.ghostty;
+        terminal = "${lib.getExe pkgs.alacritty} -e";
         width = 40;
         lines = 10;
       };
-      border.width = 1;
+      border = {
+        width = 1;
+        radius = 0;
+      };
     };
   };
 

@@ -1,0 +1,25 @@
+# base16 mapping of the Modus themes palette (protesilaos/modus-themes, modus-themes.el).
+# 00 bg-main, 01 bg-dim, 02 bg-inactive, 03 border, 04 fg-dim, 05-07 fg-main;
+# 08 red, 09 yellow-warmer, 0A yellow, 0B green, 0C cyan, 0D blue-warmer,
+# 0E magenta-cooler, 0F rust. Modus promises 7:1 against bg-main (base00) only.
+system: "base16"
+name: "Modus Vivendi"
+author: "Protesilaos Stavrou"
+variant: "dark"
+palette:
+  base00: "#000000"
+  base01: "#1e1e1e"
+  base02: "#303030"
+  base03: "#646464"
+  base04: "#989898"
+  base05: "#ffffff"
+  base06: "#ffffff"
+  base07: "#ffffff"
+  base08: "#ff5f59"
+  base09: "#fec43f"
+  base0A: "#d0bc00"
+  base0B: "#44bc44"
+  base0C: "#00d3d0"
+  base0D: "#79a8ff"
+  base0E: "#b6a0ff"
+  base0F: "#db7b5f"

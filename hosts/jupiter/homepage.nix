@@ -8,8 +8,11 @@
 # the services' local ports. See docs/wiki/jupiter-home.md.
 #
 # A new service: add it to `services` below (and its proxy host in default.nix).
+# Every proxy host must have a tile linking to it: evaluation fails otherwise
+# (the assertion at the bottom), so CI catches a forgotten one.
 {
   config,
+  lib,
   username,
   ...
 }:
@@ -20,6 +23,13 @@ let
   site = name: "https://${name}.${domain}";
   opencodePort = config.home-manager.users.${username}.services.opencode-server.port;
   creditsPort = config.services.ai-credits.port;
+  # A media app: its page and an up/down check on its local port (modules/media-stack)
+  app = a: {
+    href = site a.host;
+    description = a.text;
+    inherit (a) icon;
+    siteMonitor = local config.services.media-stack.ports.${a.host};
+  };
   # The credits page's /balances, in its provider order (hosts/jupiter/default.nix)
   balance = i: name: {
     field = "providers.${toString i}.balances.0.amount";
@@ -50,6 +60,14 @@ in
           style = "row";
           columns = 3;
         };
+        Media = {
+          style = "row";
+          columns = 4;
+        };
+        Health = {
+          style = "row";
+          columns = 3;
+        };
       };
     };
 
@@ -64,6 +82,13 @@ in
           tempmax = 90;
           uptime = true;
           disk = "/";
+          units = "metric";
+        };
+      }
+      {
+        resources = {
+          label = "pool";
+          disk = config.services.nas.poolPath;
           units = "metric";
         };
       }
@@ -109,6 +134,21 @@ in
             };
           }
           {
+            Gateway = {
+              href = "https://agentgateway.dev/docs";
+              # Machine endpoint: the tile links its docs, the URL is the API
+              description = "gateway.${domain}: LLMs, MCP, Whisper behind one key";
+              icon = "mdi-api";
+            };
+          }
+          {
+            "Local LLM" = {
+              description = "Qwen3-VL-4B on the CPU, for private text";
+              icon = "mdi-chip";
+              siteMonitor = "${local config.services.local-llm.port}/health";
+            };
+          }
+          {
             opencode = {
               href = site "code";
               description = "Coding agent sessions (pair the browser first)";
@@ -128,10 +168,120 @@ in
               siteMonitor = local config.services.n8n-container.port;
             };
           }
+          {
+            Paperless = {
+              href = site "paperless";
+              description = "Documents, filed by the local LLM";
+              icon = "paperless-ngx.png";
+              siteMonitor = local config.services.paperless-stack.port;
+            };
+          }
+          {
+            "paperless-gpt" = {
+              href = site "paperless-gpt";
+              description = "Auto-filing queue, review and prompts";
+              icon = "mdi-robot-outline";
+              siteMonitor = local config.services.paperless-stack.gpt.port;
+            };
+          }
+          {
+            Authelia = {
+              href = site "auth";
+              description = "One login for everything here: passkeys, TOTP";
+              icon = "authelia.png";
+              siteMonitor = local config.services.authelia-sso.port;
+            };
+          }
+          {
+            Webmail = {
+              href = site "webmail";
+              description = "Home mailbox: Authelia codes, notifications";
+              icon = "roundcube.png";
+            };
+          }
+        ];
+      }
+      {
+        Health = [
+          {
+            Grafana = {
+              href = site "health";
+              description = "Garmin, OMRON and TrainerDay on one timeline";
+              icon = "grafana.png";
+              siteMonitor = local config.services.health-hub.grafanaPort;
+            };
+          }
+        ];
+      }
+      {
+        Media = map (a: { ${a.name} = app a; }) [
+          {
+            name = "Jellyfin";
+            host = "jellyfin";
+            text = "Films and series, hardware transcoding";
+            icon = "jellyfin.png";
+          }
+          {
+            name = "Sonarr";
+            host = "sonarr";
+            text = "Series";
+            icon = "sonarr.png";
+          }
+          {
+            name = "Radarr";
+            host = "radarr";
+            text = "Films";
+            icon = "radarr.png";
+          }
+          {
+            name = "Bazarr";
+            host = "bazarr";
+            text = "Subtitles";
+            icon = "bazarr.png";
+          }
+          {
+            name = "Prowlarr";
+            host = "prowlarr";
+            text = "Indexers";
+            icon = "prowlarr.png";
+          }
+          {
+            name = "SABnzbd";
+            host = "sabnzbd";
+            text = "Usenet downloads";
+            icon = "sabnzbd.png";
+          }
+          {
+            name = "qBittorrent";
+            host = "qbittorrent";
+            text = "Torrents";
+            icon = "qbittorrent.png";
+          }
         ];
       }
     ];
   };
 
   services.reverse-proxy.hosts."@".upstream = local port;
+
+  # Rule (AGENTS.md): every proxy host has a tile. Tiles link with `site name`;
+  # a machine-only endpoint names its host in the description instead.
+  assertions =
+    let
+      tiles = lib.concatMap (
+        group: lib.concatMap (lib.concatMap lib.attrValues) (lib.attrValues group)
+      ) config.services.homepage-dashboard.services;
+      linked =
+        name:
+        lib.any (
+          t: (t.href or "") == site name || lib.hasPrefix "${name}.${domain}" (t.description or "")
+        ) tiles;
+      missing = lib.filter (n: n != "@" && !linked n) (lib.attrNames config.services.reverse-proxy.hosts);
+    in
+    [
+      {
+        assertion = missing == [ ];
+        message = "hosts/jupiter/homepage.nix: no home page tile for ${lib.concatStringsSep ", " missing}. Add one to services.homepage-dashboard.services.";
+      }
+    ];
 }

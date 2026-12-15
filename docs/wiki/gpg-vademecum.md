@@ -4,6 +4,8 @@ A practical reference for creating, backing up, using and maintaining your PGP k
 
 `gpg` is installed on every host by `modules/gpg`. On callisto, `modules/gpg-agent` adds the agent and a small window that asks for the passphrase.
 
+The subkeys can live on a YubiKey instead of on disk: see [yubikey.md](yubikey.md).
+
 ## 0. The ideas, in five lines
 
 - A **key** is a pair: the **secret** half stays with you, the **public** half you give to everyone.

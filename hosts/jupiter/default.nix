@@ -1,7 +1,7 @@
 # jupiter: x86_64 physical server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM)
 # that used to run Proxmox 9 on the NVMe (hostname `solaris`, 192.168.1.35).
-# Headless: SSH, avahi and autoUpgrade, no desktop. The Samsung SATA disk holds
-# a Windows install and is left alone. Installed with nixos-anywhere, see
+# Headless: SSH, avahi and autoUpgrade, no desktop. Also the home NAS and
+# media server (modules/nas, modules/media-stack). Installed with nixos-anywhere, see
 # docs/wiki/jupiter-setup.md; upkeep in docs/wiki/jupiter-maintenance.md.
 {
   config,
@@ -10,6 +10,9 @@
   username,
   ...
 }:
+let
+  media = name: "http://127.0.0.1:${toString config.services.media-stack.ports.${name}}";
+in
 {
   imports = [
     inputs.disko.nixosModules.disko
@@ -19,9 +22,18 @@
     # The home page at https://jupiter.vezzalini.org
     ./homepage.nix
     ../../modules/ai-credits
+    ../../modules/agentgateway
+    ../../modules/authelia
+    ../../modules/health-hub
+    ../../modules/home-mail
     ../../modules/llm-chat
+    ../../modules/local-llm
+    ../../modules/media-stack
     ../../modules/n8n
+    ../../modules/nas
+    ../../modules/paperless
     ../../modules/reverse-proxy
+    ../../modules/whisper-server
   ];
 
   networking.hostName = "jupiter";
@@ -60,15 +72,198 @@
     # so lego's propagation check never passes: wait instead (Let's Encrypt
     # validates from the internet, unaffected).
     dnsPropagationWait = "60s";
-    hosts.chat.upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
+    # Every host below asks Authelia first (services.authelia-sso) unless it
+    # says otherwise in forwardAuth
+    hosts.chat = {
+      upstream = "http://127.0.0.1:${toString config.services.llm-chat.port}";
+      # Open WebUI logs in through Authelia itself (OIDC, services.llm-chat.oidc)
+      forwardAuth.enable = false;
+    };
     # n8n workflow automation (modules/n8n, docs/wiki/jupiter-n8n.md)
-    hosts.n8n.upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+    hosts.n8n = {
+      upstream = "http://127.0.0.1:${toString config.services.n8n-container.port}";
+      # Callers with n8n's own auth or none by design: webhooks and forms,
+      # the public API (API key) and the MCP server (token)
+      forwardAuth.bypassPaths = [
+        "webhook"
+        "webhook-test"
+        "webhook-waiting"
+        "form"
+        "form-test"
+        "form-waiting"
+        "api/v1"
+        "mcp-server"
+      ];
+    };
     # Credit left with each provider (modules/ai-credits, docs/wiki/jupiter-credits.md)
-    hosts.credits.upstream = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+    hosts.credits = {
+      upstream = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+      # Open WebUI's backend calls it as a tool from its container (podman's
+      # address pools), with no login of its own
+      forwardAuth.allowNetworks = [ "10.88.0.0/14" ];
+    };
     # opencode's web UI (modules/opencode-server, docs/wiki/jupiter-opencode.md)
-    hosts.code.upstream = "http://127.0.0.1:${
-      toString config.home-manager.users.${username}.services.opencode-server.port
-    }";
+    hosts.code = {
+      upstream = "http://127.0.0.1:${
+        toString config.home-manager.users.${username}.services.opencode-server.port
+      }";
+      # `opencode --server` clients send OPENCODE_PASSWORD; opencode checks it
+      forwardAuth.skipWithAuthorizationHeader = true;
+    };
+    # agentgateway checks its own key on every request
+    hosts.gateway = {
+      upstream = "http://127.0.0.1:${toString config.services.agentgateway.port}";
+      forwardAuth.enable = false;
+    };
+    # paperless logs in through Authelia itself (OIDC); its mobile app and the
+    # API use paperless tokens
+    hosts.paperless = {
+      upstream = "http://127.0.0.1:${toString config.services.paperless-stack.port}";
+      forwardAuth.enable = false;
+    };
+    # paperless-gpt has no auth of its own: Authelia only
+    hosts.paperless-gpt.upstream = "http://127.0.0.1:${toString config.services.paperless-stack.gpt.port}";
+    # Health dashboard: Grafana over Garmin + OMRON + TrainerDay (modules/health-hub)
+    hosts.health.upstream = "http://127.0.0.1:${toString config.services.health-hub.grafanaPort}";
+    # Media server and downloaders (modules/media-stack, docs/wiki/jupiter-media.md)
+    # Jellyfin keeps its own login: its TV and phone apps cannot pass Authelia
+    hosts.jellyfin = {
+      upstream = media "jellyfin";
+      forwardAuth.enable = false;
+    };
+    hosts.sonarr.upstream = media "sonarr";
+    hosts.radarr.upstream = media "radarr";
+    hosts.prowlarr.upstream = media "prowlarr";
+    hosts.bazarr.upstream = media "bazarr";
+    hosts.qbittorrent.upstream = media "qbittorrent";
+    hosts.sabnzbd.upstream = media "sabnzbd";
+  };
+
+  # NAS: mixed disks in one mergerfs pool at /data, Samba share `data`, SnapRAID
+  # once a parity disk is listed (modules/nas, docs/wiki/jupiter-nas.md).
+  # A new disk: format it ext4 (see the wiki), add its by-id partition here.
+  services.nas = {
+    enable = true;
+    users = [ username ];
+    dataDisks = {
+      # disk1: the 4 TB Seagate from solaris, once moved (its data stays as is)
+      # Seagate Barracuda 1 TB (ST1000DM003), SATA
+      disk2 = "/dev/disk/by-id/ata-ST1000DM003-1ER162_W4Y3S8GF-part1";
+    };
+    # The biggest disk to come becomes parity (>= the biggest data disk)
+    parityDisks = { };
+    # Samsung 860 EVO 500 GB, once it is detected again: downloads in progress
+    # fastDisk = "/dev/disk/by-id/ata-Samsung_SSD_860_EVO_500GB_<serial>-part1";
+  };
+
+  # Jellyfin, Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, SABnzbd on the pool
+  # (modules/media-stack, docs/wiki/jupiter-media.md)
+  services.media-stack.enable = true;
+
+  # One health database from TrainerDay (via intervals.icu), OMRON connect and
+  # Garmin Connect, Grafana at https://health.jupiter.vezzalini.org; the 07:00
+  # Telegram brief is the n8n workflow "Health brief" (docs/wiki/jupiter-health.md)
+  services.health-hub = {
+    enable = true;
+    url = "https://health.${config.services.reverse-proxy.domain}";
+  };
+
+  # One login for all of the above at https://auth.jupiter.vezzalini.org:
+  # password plus passkey (YubiKey) or TOTP (modules/authelia, docs/wiki/jupiter-auth.md)
+  services.authelia-sso = {
+    enable = true;
+    users.${username} = {
+      displayName = "Stefano";
+      # The house's own mailbox (services.home-mail below): codes never leave jupiter
+      email = "${username}@${config.services.home-mail.domain}";
+    };
+    # One-time codes by e-mail, through the local mail server (STARTTLS on
+    # 127.0.0.1, checked against the wildcard certificate)
+    smtp = {
+      sender = "Authelia <authelia@${config.services.home-mail.domain}>";
+      tlsServerName = config.services.home-mail.hostname;
+    };
+    oidcClients.open-webui.redirectUris = [
+      "${config.services.llm-chat.url}/oauth/oidc/callback"
+    ];
+    oidcClients.paperless.redirectUris = [
+      "${config.services.paperless-stack.url}/accounts/oidc/authelia/login/callback/"
+    ];
+  };
+
+  # Mail for the house only: sv@jupiter.vezzalini.org, read over IMAPS at
+  # mail.jupiter.vezzalini.org:993; nothing in or out of the internet
+  # (modules/home-mail, docs/wiki/jupiter-mail.md)
+  services.home-mail = {
+    enable = true;
+    accounts = [ username ];
+  };
+
+  # One entry point for agents: LLM providers, MCP servers and local models
+  # behind one key, at https://gateway.jupiter.vezzalini.org
+  # (modules/agentgateway, docs/wiki/jupiter-gateway.md)
+  services.agentgateway = {
+    enable = true;
+    providers = [
+      # On jupiter's CPU: for anything private (documents, dictation)
+      {
+        name = "local";
+        url = "http://127.0.0.1:${toString config.services.local-llm.port}/v1";
+      }
+      {
+        name = "deepseek";
+        url = "https://api.deepseek.com/v1";
+        keySecret = "deepseek-api-key";
+      }
+      {
+        name = "venice";
+        url = "https://api.venice.ai/api/v1";
+        keySecret = "venice-api-key";
+      }
+      {
+        name = "openrouter";
+        url = "https://openrouter.ai/api/v1";
+        keySecret = "openrouter-api-key";
+      }
+    ];
+    mcpServers = [
+      {
+        name = "n8n";
+        url = "http://127.0.0.1:${toString config.services.n8n-container.port}/mcp-server/http";
+        # n8n → Settings → MCP access → access token
+        tokenSecret = "n8n-mcp-token";
+      }
+      {
+        name = "credits";
+        url = "http://127.0.0.1:${toString config.services.ai-credits.port}";
+        openapi = true;
+      }
+    ];
+    routes = [
+      {
+        pathPrefix = "/whisper/";
+        upstream = "127.0.0.1:${toString config.services.whisper-server.port}";
+      }
+    ];
+  };
+
+  # Local speech-to-text on the CPU, for dictation and the chat's microphone
+  # (modules/whisper-server, docs/wiki/jupiter-dictation.md)
+  services.whisper-server.enable = true;
+
+  # A small LLM on the CPU, so private text never leaves jupiter: it files the
+  # paperless documents and tidies dictation (modules/local-llm,
+  # docs/wiki/jupiter-local-llm.md)
+  services.local-llm.enable = true;
+
+  # Documents: paperless-ngx, filed by an LLM (paperless-gpt), at
+  # https://paperless.jupiter.vezzalini.org (modules/paperless, docs/wiki/jupiter-paperless.md)
+  services.paperless-stack = {
+    enable = true;
+    url = "https://paperless.${config.services.reverse-proxy.domain}";
+    oidc.issuer = "https://auth.${config.services.reverse-proxy.domain}";
+    # Local only: medical and other private documents never leave jupiter
+    gpt.model = "local/qwen3-vl-4b";
   };
 
   # n8n at https://n8n.jupiter.vezzalini.org (container, modules/n8n)
@@ -111,6 +306,13 @@
       url = "https://api.venice.ai/api/v1";
       keySecret = "venice-api-key";
       model = "venice-sd35";
+    };
+    # Log in with Authelia (the account with the same e-mail is taken over)
+    oidc.providerUrl = "https://auth.${config.services.reverse-proxy.domain}/.well-known/openid-configuration";
+    # The microphone button transcribes on jupiter (Whisper via agentgateway)
+    stt = {
+      url = "https://gateway.${config.services.reverse-proxy.domain}/whisper/v1";
+      keySecret = "agentgateway-client-key";
     };
     # "How much credit do I have left?" in any chat
     toolServers = [
@@ -208,6 +410,9 @@
   };
 
   time.timeZone = "Europe/Rome";
+  # Containers start in UTC; give every podman container the host's zone, so code
+  # run by the chat models (Open Terminal) and n8n's sandbox sees local time
+  virtualisation.containers.containersConf.settings.containers.tz = "local";
   i18n.defaultLocale = "en_US.UTF-8";
   console.keyMap = "it";
 
@@ -283,9 +488,9 @@
   # Firmware updates: `fwupdmgr refresh && fwupdmgr update`
   services.fwupd.enable = true;
 
-  # Disk health: smartd watches the NVMe (and the Windows SATA disk) and logs
-  # failures to the journal; scripts/server-health.sh reads them.
-  # By hand: `sudo smartctl -a /dev/nvme0n1`
+  # Disk health: smartd watches every disk (NVMe and the NAS disks, self-tests
+  # set in modules/nas) and logs failures to the journal; scripts/server-health.sh
+  # reads them. By hand: `sudo smartctl -a /dev/nvme0n1`
   services.smartd.enable = true;
 
   environment.systemPackages = with pkgs; [

@@ -5,6 +5,7 @@
   imports = [
     ../../modules/awww
     ../../modules/claude-code
+    ../../modules/dictate
     ../../modules/direnv
     ../../modules/feather
     ../../modules/fuzzel
@@ -23,6 +24,7 @@
     ../../modules/udiskie
     ../../modules/vscodium
     ../../modules/waybar
+    ../../modules/yubikey
   ];
 
   # One pointer theme and size everywhere (otherwise each toolkit picks its own)

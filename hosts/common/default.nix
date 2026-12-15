@@ -23,6 +23,7 @@
     ../../modules/thunderbird/darwin.nix
     ../../modules/utm/darwin.nix
     ../../modules/wispr-flow/darwin.nix
+    ../../modules/yubikey/darwin.nix
   ];
 
   # enable flakes globally

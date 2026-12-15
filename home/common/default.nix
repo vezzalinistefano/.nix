@@ -19,7 +19,6 @@
     ../../modules/bun
     ../../modules/devenv
     ../../modules/fd
-    ../../modules/fira-code-nerd-font
     ../../modules/fzf
     ../../modules/ghostty
     ../../modules/gh
@@ -30,7 +29,6 @@
     ../../modules/gotest
     ../../modules/gotools
     ../../modules/gpg
-    ../../modules/hack-nerd-font
     ../../modules/herdr
     ../../modules/hugo
     ../../modules/jq

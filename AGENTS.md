@@ -26,14 +26,13 @@ This is Stefano Vezzalini's personal nix-darwin configuration managing macOS sys
 ├── home/linux/                  # Linux desktop user configuration (Hyprland)
 ├── home/server/                 # Linux headless user configuration (no desktop)
 ├── docs/wiki/                   # Wiki pages (e.g. new-host setup guide)
-├── projects/                    # Standalone experiments that are not part of the system
-│   └── validity-re/             # 06cb:009a fingerprint RE lab (own flake, own README)
 ├── modules/                     # Reusable configuration modules
 │   ├── nixvim/                  # Neovim configuration
 │   ├── zsh/                     # Shell configuration
 │   ├── tmux/                    # Terminal multiplexer
 │   ├── vscode/                  # VSCode configuration
-│   ├── ghostty/                 # Terminal emulator
+│   ├── alacritty/               # Terminal emulator (default; Super+Return / Cmd+Alt+Return)
+│   ├── ghostty/                 # Alternative terminal, still installed
 │   ├── skhd/                    # Global hotkeys (yabai/ is present but off)
 │   └── [other tools]
 ├── dev-shells/                  # Development environment flakes
@@ -87,7 +86,8 @@ Core packages installed:
 - Auto-completion and syntax highlighting
 
 ### Development Tools
-- **Ghostty**: Modern terminal emulator with zsh integration
+- **Alacritty**: default terminal on every host; solid background, softened white text (14:1)
+- **Ghostty**: still installed as an alternative
 - **Tmux**: Terminal multiplexer with touch ID support
 - **VSCode**: Basic configuration
 - **Direnv**: Automatic environment loading
@@ -112,14 +112,17 @@ echo "use flake" > .envrc && direnv allow
 ## Styling and Theming
 
 ### Stylix Configuration (`modules/stylix/default.nix`)
-- Custom base16 schemes in `modules/stylix/schemes/`: SVAAA-Dark (default everywhere) and
-  SVAAA-Light (callisto, via the `light` specialisation). Every text pair the desktop uses
+- Base16 mappings of the Modus themes (protesilaos/modus-themes) in `modules/stylix/schemes/`:
+  Modus Vivendi (default everywhere) and Modus Operandi (callisto, via the `light`
+  specialisation). Text against the main background
   is WCAG AAA (7:1); `scripts/check-aaa-contrast.py` verifies it and `checks.contrast` gates CI
 - See `docs/wiki/theming.md` for the palettes, checks, the light/dark switch and the wallpaper rotation
 - Font stack:
-  - Monospace: Hack Nerd Font
-  - Sans-serif: IBM Plex Sans Arabic
-  - Serif: DejaVu Serif
+  - Monospace: Aporetic Sans Mono
+  - Sans-serif: Aporetic Sans
+  - Serif: Aporetic Serif
+  - All from `pkgs.aporetic` (free, OFL). No Nerd Fonts: the bar, tmux, starship
+    (plain-text-symbols preset) and Neovim use text, not glyphs
 - Terminal opacity: 90%
 - Nixvim theming disabled (uses custom gruvbox)
 
@@ -150,6 +153,7 @@ darwin-rebuild build --flake /private/etc/nix-darwin
 ## Security Features
 - TouchID integration for sudo
 - GPG module for signing and encryption
+- YubiKey (two 5C NFC, same PINs and GPG subkeys): `modules/yubikey` on the Macs and callisto (pcscd on NixOS, Yubico Authenticator cask on macOS); see `docs/wiki/yubikey.md`
 - SOPS/age for secrets management
 - No hardcoded secrets in configuration
 
@@ -179,7 +183,7 @@ darwin-rebuild build --flake /private/etc/nix-darwin
 ## Adding software (required procedure)
 Every time the user asks to install a package, tool or service, follow `docs/wiki/adding-software.md` and run its checks first, then say which tier applies:
 1. In nixpkgs **and** in cache.nixos.org (free, not broken) → native package or NixOS/home-manager module.
-2. Otherwise, if an official OCI image exists → podman container in a module, pinned by tag **and** digest in `pins/oci-images.json`.
+2. Otherwise, if an OCI image exists from the project itself or from a trusted publisher (linuxserver.io, hotio) → podman container in a module, pinned by tag **and** digest in `pins/oci-images.json`.
 3. Otherwise → build from source as a flake input pinned to a release tag (`github:owner/repo/vX.Y.Z`).
 Never `latest`, `main` or any moving reference for tiers 2 and 3. `.github/workflows/update-pins.yml` (`scripts/check-pins.py`) proposes newer versions as one PR per pin; nixpkgs moves with the weekly flake.lock PR.
 
@@ -196,10 +200,13 @@ callisto is a ThinkPad T480 (`x86_64-linux`, user `sv`) with Hyprland, built by 
 nix eval --raw .#nixosConfigurations.callisto.config.system.build.toplevel.drvPath
 ```
 
-jupiter is an x86_64 **physical** server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM) that used to run Proxmox on its 1 TB NVMe (hostname `solaris`, static `192.168.1.35` with no internet). The install replaced Proxmox with NixOS on that NVMe; the Samsung SATA disk holding a Windows install is untouched. It is a headless home server, built by the same `mkNixosHost` with `desktop = false`: it gets `home/common` and `home/server` instead of `home/linux`. No desktop, no disk encryption (a reboot must need nothing typed on a keyboard), key-only SSH, `jupiter.local` through avahi and the same daily `release` auto-upgrade; SSH is key-only and sudo asks for the password of `sv` (set with `passwd`, stored in `/etc/shadow`, never in the repo). Its secrets are in `secrets/jupiter.yaml` (sops, age key from its SSH host key), used by opencode and by Open WebUI, a LAN browser chat with the LLM providers (container, NixOS module `modules/llm-chat`, option `services.llm-chat`; `docs/wiki/jupiter-chat.md`). Web UIs sit behind nginx as `https://<name>.jupiter.vezzalini.org`, with a wildcard Let's Encrypt cert via Cloudflare DNS-01, all declared in Nix (`modules/reverse-proxy`, option `services.reverse-proxy.hosts`; `docs/wiki/jupiter-proxy.md`); container images are pinned in `pins/oci-images.json`. The chat models can search the web (SearXNG) and run code in a sandbox (Open Terminal), both extra containers of `modules/llm-chat` on a private podman network, and make images through Venice. `https://credits.jupiter.vezzalini.org` shows the credit left with each provider and is also a chat tool (`modules/ai-credits`, option `services.ai-credits`; `docs/wiki/jupiter-credits.md`). See `docs/wiki/jupiter-setup.md` (install) and `docs/wiki/jupiter-maintenance.md` (periodic upkeep; `scripts/server-health.sh` is the read-only weekly check). It runs an always-on herdr server for coding agents (`modules/herdr-server`, a systemd user service with linger, imported by `home/server`; `docs/wiki/jupiter-herdr.md`) an always-on opencode server with its web UI at `https://code.jupiter.vezzalini.org` (`modules/opencode-server`; `docs/wiki/jupiter-opencode.md`), n8n at `https://n8n.jupiter.vezzalini.org` (container, `modules/n8n`; `docs/wiki/jupiter-n8n.md`) the ProjectDiscovery recon tools subfinder/httpx/nuclei (`modules/recon-tools`) and a home page with every service, host stats and provider credits at `https://jupiter.vezzalini.org` (Homepage, `hosts/jupiter/homepage.nix`; `docs/wiki/jupiter-home.md`). Nothing is forwarded from the router; remote access is Tailscale: jupiter advertises its own LAN address `192.168.8.182/32` as a subnet route and callisto and the Macs accept it (`services.tailscale` in both NixOS hosts and in `hosts/common/tailscale.nix`, no MagicDNS, no exit node), so the same names and certificate work from anywhere (`docs/wiki/jupiter-remote-access.md`); check it evaluates with:
+jupiter is an x86_64 **physical** server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM) that used to run Proxmox on its 1 TB NVMe (hostname `solaris`, static `192.168.1.35` with no internet). The install replaced Proxmox with NixOS on that NVMe; the Samsung SATA disk (Windows) is untouched, to be reused by the NAS. It is a headless home server, built by the same `mkNixosHost` with `desktop = false`: it gets `home/common` and `home/server` instead of `home/linux`. No desktop, no disk encryption (a reboot must need nothing typed on a keyboard), key-only SSH, `jupiter.local` through avahi and the same daily `release` auto-upgrade; SSH is key-only and sudo asks for the password of `sv` (set with `passwd`, stored in `/etc/shadow`, never in the repo). Its secrets are in `secrets/jupiter.yaml` (sops, age key from its SSH host key), used by opencode and by Open WebUI, a LAN browser chat with the LLM providers (container, NixOS module `modules/llm-chat`, option `services.llm-chat`; `docs/wiki/jupiter-chat.md`). Web UIs sit behind nginx as `https://<name>.jupiter.vezzalini.org`, with a wildcard Let's Encrypt cert via Cloudflare DNS-01, all declared in Nix (`modules/reverse-proxy`, option `services.reverse-proxy.hosts`; `docs/wiki/jupiter-proxy.md`). Every proxy host asks Authelia first (forward-auth, on by default for new hosts; opt out or list bypass paths per host in `forwardAuth`), and Open WebUI logs in through it with OIDC; one user, password plus passkey/TOTP (`modules/authelia`, option `services.authelia-sso`; `docs/wiki/jupiter-auth.md`); its one-time codes go to a house-only mailbox on jupiter, maddy with SMTP on 127.0.0.1:25 and IMAPS on `mail.jupiter.vezzalini.org:993`, Roundcube webmail at `webmail.jupiter.vezzalini.org` (own login, deliberately not behind Authelia), nothing in or out of the internet (`modules/home-mail`, option `services.home-mail`; `docs/wiki/jupiter-mail.md`); container images are pinned in `pins/oci-images.json`. The chat models can search the web (SearXNG) and run code in a sandbox (Open Terminal), both extra containers of `modules/llm-chat` on a private podman network, and make images through Venice. `https://credits.jupiter.vezzalini.org` shows the credit left with each provider and is also a chat tool (`modules/ai-credits`, option `services.ai-credits`; `docs/wiki/jupiter-credits.md`). See `docs/wiki/jupiter-setup.md` (install) and `docs/wiki/jupiter-maintenance.md` (periodic upkeep; `scripts/server-health.sh` is the read-only weekly check). It runs an always-on herdr server for coding agents (`modules/herdr-server`, a systemd user service with linger, imported by `home/server`; `docs/wiki/jupiter-herdr.md`) an always-on opencode server with its web UI at `https://code.jupiter.vezzalini.org` (`modules/opencode-server`; `docs/wiki/jupiter-opencode.md`), n8n at `https://n8n.jupiter.vezzalini.org` (container, `modules/n8n`; `docs/wiki/jupiter-n8n.md`) the ProjectDiscovery recon tools subfinder/httpx/nuclei (`modules/recon-tools`) paperless-ngx at `https://paperless.jupiter.vezzalini.org`, its documents filed by paperless-gpt with a local LLM so nothing private leaves the host (`modules/paperless`; `docs/wiki/jupiter-paperless.md`), that LLM itself (llama.cpp on the CPU, `modules/local-llm`; `docs/wiki/jupiter-local-llm.md`), local Whisper speech-to-text for push-to-talk dictation on callisto and the Macs (`modules/whisper-server`, `modules/dictate`; `docs/wiki/jupiter-dictation.md`), agentgateway at `https://gateway.jupiter.vezzalini.org`, one key for the LLM providers, the MCP servers and the local models (container, `modules/agentgateway`; `docs/wiki/jupiter-gateway.md`) and a home page with every service, host stats and provider credits at `https://jupiter.vezzalini.org` (Homepage, `hosts/jupiter/homepage.nix`; `docs/wiki/jupiter-home.md`). It is also the home NAS: mixed-size disks, one ext4 each under `/mnt/<name>`, joined by mergerfs at `/data` (group `media`, gid 13000), SnapRAID once a parity disk is listed, Samba share `data` (`modules/nas`, option `services.nas`; `docs/wiki/jupiter-nas.md`). On it runs the media server: Jellyfin with VAAPI on the Radeon VII, Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, FlareSolverr native and SABnzbd as a linuxserver container (`modules/media-stack`, option `services.media-stack`; `docs/wiki/jupiter-media.md`). It is also the health hub: TrainerDay rides (via intervals.icu, `td_bridge.py`) and OMRON blood pressure and weight (omramin, flake input pinned to a commit) are copied into Garmin Connect, garmin-grafana's fetcher reads Garmin into InfluxDB, Grafana shows it at `https://health.jupiter.vezzalini.org`, and the n8n workflow "Health Brief" sends a 07:00 Telegram summary with a note from a free OpenRouter model (`modules/health-hub`, option `services.health-hub`; one-time `sudo health-hub-login` and `sudo omramin-init`; `docs/wiki/jupiter-health.md`).  Nothing is forwarded from the router; remote access is Tailscale: jupiter advertises its own LAN address `192.168.8.182/32` as a subnet route and callisto and the Macs accept it (`services.tailscale` in both NixOS hosts and in `hosts/common/tailscale.nix`, no MagicDNS, no exit node), so the same names and certificate work from anywhere (`docs/wiki/jupiter-remote-access.md`); check it evaluates with:
 ```bash
 nix eval --raw .#nixosConfigurations.jupiter.config.system.build.toplevel.drvPath
 ```
+
+## solaris (not NixOS)
+solaris (`solaris.lan`, Debian 12 mini PC, **not managed by this flake**; SSH `-i ~/.ssh/solaris_server_key sv@solaris.lan`) runs the old Docker media stack until it moves to jupiter, then keeps light apps; see `docs/wiki/solaris-inventory.md`.
 
 Modules imported by `home/common` must work on both macOS and Linux; put platform-specific ones in `home/darwin`, `home/linux` (desktop) or `home/server` (headless).
 
@@ -208,6 +215,12 @@ Every time the user asks to add a software (package, app or tool):
 1. **Ask on which systems** it should go (the Macs, callisto, jupiter) before editing anything.
 2. **Suggest the best and most suitable configuration**, not just a bare package: where it belongs (`home/common`, `home/darwin`, `home/linux`, `home/server`, `home/work`, its own module in `modules/`, or a switchable app) and which settings are worth having (prefer a native `programs.*`/`services.*` module when one exists). Let the user confirm.
 3. **Run a wiki ingest and lint** on `docs/wiki/` after the change (the `llm-wiki` skill), so the wiki stays in sync with the configuration.
+
+## Web services on jupiter (required)
+Every service published through the reverse proxy (`services.reverse-proxy.hosts.<name>`) also gets, in the same change:
+1. **A home page tile** in `hosts/jupiter/homepage.nix` (`href = site "<name>"`, a `siteMonitor` on its local port when it has one). A machine-only endpoint with no UI names its host in the tile's description instead (`"<name>.${domain}: ..."`). An assertion there fails evaluation (and CI) for any proxy host without a tile.
+2. **A decision about Authelia**: forward-auth is on by default; turn it off only for apps that log in through Authelia themselves (OIDC) or check their own key, and list machine-client paths in `forwardAuth.bypassPaths` (`docs/wiki/jupiter-auth.md`).
+3. **Its wiki page** `docs/wiki/jupiter-<name>.md`, and a mention in the jupiter paragraph above.
 
 ## Adding a Host
 See `docs/wiki/new-host-setup.md` (and `docs/wiki/managing-apps.md` for installing and updating apps). In short: create `hosts/<HOSTNAME>/default.nix` (imports `../common`, sets `networking.hostName`) and add `"<HOSTNAME>" = mkDarwinHost { hostname = "<HOSTNAME>"; };` to `flake.nix`.

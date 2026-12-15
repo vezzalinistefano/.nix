@@ -1,6 +1,6 @@
 -- Hyprland (Lua config, 0.57+). Appended to the file home-manager generates,
--- after the stylix colours. Rounded corners, a soft shadow and animations; no blur,
--- the integrated GPU on the T480 has enough to do.
+-- after the stylix colours. Square corners, no shadow, no blur: flat frames with a
+-- 1px border, in the Modus spirit. Animations stay (they show where windows go).
 
 hl.monitor({
     output   = "",
@@ -18,12 +18,8 @@ hl.config({
     },
 
     decoration = {
-        rounding = 10,
-        shadow   = {
-            enabled      = true,
-            range        = 12,
-            render_power = 3,
-        },
+        rounding = 0,
+        shadow   = { enabled = false },
         blur     = { enabled = false },
     },
 
@@ -96,16 +92,21 @@ local mod = "SUPER"
 -- them: Ctrl+L clears, Ctrl+K kills the line. Leave shell panes with prefix+h/j/k/l.
 hl.env("HERDR_NAV_PASSTHROUGH_RE", "^(zsh|bash)$")
 
--- Programs. Super+Return opens Ghostty on herdr, like Cmd+Alt+Return on the Macs (modules/skhd)
-hl.bind(mod .. " + Return",         hl.dsp.exec_cmd("ghostty -e herdr"))
-hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("ghostty"))
+-- Programs. Super+Return opens Alacritty on herdr, like Cmd+Alt+Return on the Macs (modules/skhd)
+hl.bind(mod .. " + Return",         hl.dsp.exec_cmd("alacritty -e herdr"))
+hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("alacritty"))
 -- Launcher (modules/fuzzel): plain dmenu-style picker, not a Raycast clone
 hl.bind(mod .. " + Space",          hl.dsp.exec_cmd("fuzzel"))
 hl.bind(mod .. " + B",              hl.dsp.exec_cmd("librewolf"))
+-- Dictation (modules/dictate): hold to talk, release to type
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate start"))
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd("dictate stop"), { release = true })
 -- File manager, also where udiskie's mounted drives show up
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("nautilus --no-default-window"))
 -- Another wallpaper from ~/Pictures/Wallpapers (modules/awww)
 hl.bind(mod .. " + W",              hl.dsp.exec_cmd("wallpaper-next"))
+-- Pick one by name, quarantined _out/ images included (modules/awww)
+hl.bind(mod .. " + SHIFT + W",      hl.dsp.exec_cmd("wallpaper-pick"))
 hl.bind(mod .. " + SHIFT + Space",  hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 -- Clipboard history (modules/fuzzel: cliphist + fuzzel as the picker)
 hl.bind(mod .. " + SHIFT + V",      hl.dsp.exec_cmd("clipboard-history"))
