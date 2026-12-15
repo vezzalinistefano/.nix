@@ -1,14 +1,13 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   user = config.system.primaryUser;
 in
 {
   # Remote Login (Apple's built-in sshd), key-only and limited to the primary user.
-  # Off by default: the deploy direction is Mac → callisto, and with no key listed
-  # (`authorizedKeys` below) sshd would accept connections and reject every login.
-  # Turn it on after filling `users.users.${user}.openssh.authorizedKeys.keys`.
+  # Off by default; a host turns it on with `services.openssh.enable = true;`
+  # (SWS000135 does, so callisto can attach to its herdr: docs/wiki/jupiter-herdr.md).
   services.openssh = {
-    enable = false;
+    enable = lib.mkDefault false;
     # Lands in /etc/ssh/sshd_config.d/100-nix-darwin.conf. sshd keeps the first
     # value it reads, and the Include sits at the top of /etc/ssh/sshd_config, so
     # these override its defaults (100-macos.conf only sets UsePAM/AcceptEnv/crypto).
@@ -40,5 +39,6 @@ in
 
   # Public keys of the machines allowed to log in (one entry per client device)
   users.users.${user}.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK7L0TDuzEqJew/LHoD1qFaFwiS/yUsjxy5gmj+DLDUi sv@callisto"
   ];
 }
