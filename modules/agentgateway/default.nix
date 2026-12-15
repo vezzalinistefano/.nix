@@ -35,6 +35,20 @@ let
     keys = [ { key = ph.${cfg.clientKeySecret}; } ];
   };
   loopback = port: "127.0.0.1:${toString port}";
+  # Prices set on a provider here (a local model is free: zero, not unknown)
+  inlinePrices = lib.filterAttrs (_: models: models != { }) (
+    lib.listToAttrs (
+      map (p: {
+        name = p.name;
+        value = lib.mapAttrs (_: rates: { inherit rates; }) p.prices;
+      }) cfg.providers
+    )
+  );
+  catalogs =
+    lib.optional (cfg.modelCatalog != null) { file = "/model-catalog.json"; }
+    ++ lib.optional (inlinePrices != { }) {
+      inline.providers = lib.mapAttrs (_: models: { inherit models; }) inlinePrices;
+    };
   stateDir = "/var/lib/agentgateway";
   gatewayConfig = {
     config = {
@@ -49,6 +63,11 @@ let
     // lib.optionalAttrs cfg.requestLog.enable {
       # Request log for the admin UI (who called which model, tokens, timing, cost)
       database.url = "${stateDir}/agentgateway.db";
+    }
+    // lib.optionalAttrs (catalogs != [ ]) {
+      # Models and prices agentgateway's own catalog does not have: what
+      # /v1/models lists for a provider, and what a request costs
+      modelCatalog = catalogs;
     };
 
     gateways.default = {
@@ -57,10 +76,9 @@ let
     };
 
     llm = {
-      # /v1/models lists what is configured here. Left on, every provider/*
-      # wildcard is expanded with OpenAI's catalog (75 models that the provider
-      # does not have).
-      discovery = "disabled";
+      # /v1/models expands every <provider>/* with that provider's models in
+      # the catalog (agentgateway's own, plus modelCatalog and prices here)
+      discovery = "catalog";
       policies = {
         apiKey = clientAuth;
         # A hung provider cannot hold a request forever; long enough for a CPU model
@@ -93,7 +111,13 @@ let
       };
       models = map (p: {
         name = "${p.name}/*";
-        provider = "openAI";
+        # An OpenAI-compatible API under its own name: the name is the catalog
+        # key, so its models are listed and priced as its own. (`openAI` would
+        # list and price everything as OpenAI's.)
+        provider.custom = {
+          providerOverride = p.name;
+          formats = map (type: { inherit type; }) p.formats;
+        };
         params = {
           baseUrl = p.url;
         }
@@ -188,6 +212,17 @@ in
       '';
     };
 
+    modelCatalog = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = lib.literalExpression "../../pins/llm-catalog.json";
+      description = ''
+        Extra model catalog (agentgateway's format: providers.<name>.models.<id>
+        with rates per million tokens), for providers its built-in catalog does
+        not know. pins/llm-catalog.json is made by scripts/update-llm-catalog.py.
+      '';
+    };
+
     requestsPerMinute = lib.mkOption {
       type = lib.types.nullOr lib.types.ints.positive;
       default = 120;
@@ -229,6 +264,28 @@ in
               type = lib.types.nullOr lib.types.str;
               default = null;
               description = "Sops secret with the provider's key; null for a local server.";
+            };
+            formats = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [
+                "completions"
+                "embeddings"
+              ];
+              description = "OpenAI API shapes the provider serves (agentgateway's custom provider formats).";
+            };
+            prices = lib.mkOption {
+              type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
+              default = { };
+              example = {
+                "qwen3-vl-4b" = {
+                  input = "0";
+                  output = "0";
+                };
+              };
+              description = ''
+                USD per million tokens for models no catalog has (input, output,
+                cacheRead, ...). A model listed here also shows in /v1/models.
+              '';
             };
           };
         }
@@ -318,7 +375,8 @@ in
       volumes = [
         "${config.sops.templates."agentgateway.yaml".path}:/config.yaml:ro"
       ]
-      ++ lib.optional cfg.requestLog.enable "${stateDir}:${stateDir}";
+      ++ lib.optional cfg.requestLog.enable "${stateDir}:${stateDir}"
+      ++ lib.optional (cfg.modelCatalog != null) "${cfg.modelCatalog}:/model-catalog.json:ro";
       environmentFiles = [ "${stateDir}/session.env" ];
       cmd = [
         "-f"

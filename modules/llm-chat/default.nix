@@ -132,11 +132,10 @@ in
 
     providers = lib.mkOption {
       description = ''
-        OpenAI-compatible providers. Only read on the first start (like every
-        other setting here that Open WebUI can also change in its Admin Panel:
-        the environment is the default, a value saved there wins): afterwards
-        Open WebUI keeps its connections in its database (Admin Panel → Settings
-        → Connections).
+        OpenAI-compatible providers. Like every setting of this module, the
+        value here always wins: Open WebUI's saved settings are switched off
+        (ENABLE_PERSISTENT_CONFIG=False), so a change made in its Admin Panel
+        lasts only until the next restart.
       '';
       type = lib.types.listOf (
         lib.types.submodule {
@@ -162,8 +161,6 @@ in
       example = "deepseek-v4-1-flash-1017-uncensored";
       description = ''
         Model preselected in new chats (a model ID as the provider lists it).
-        Like the providers, only read while Open WebUI has not saved its own
-        setting yet; afterwards Admin Panel → Settings → Models.
       '';
     };
 
@@ -362,6 +359,9 @@ in
       networks = [ network ];
       environment = {
         WEBUI_URL = cfg.url;
+        # The settings below always come from here: nothing saved in the Admin
+        # Panel overrides them (a change made there lasts until the next restart)
+        ENABLE_PERSISTENT_CONFIG = "False";
         ENABLE_OLLAMA_API = "False";
         OPENAI_API_BASE_URLS = lib.concatMapStringsSep ";" (p: p.url) cfg.providers;
         ANONYMIZED_TELEMETRY = "False";
@@ -391,7 +391,6 @@ in
         AUDIO_STT_MODEL = "whisper-1";
       }
       // lib.optionalAttrs (cfg.oidc != null) {
-        # Unlike the settings above, the login settings always come from here
         ENABLE_OAUTH_PERSISTENT_CONFIG = "False";
         ENABLE_OAUTH_SIGNUP = "True";
         OAUTH_MERGE_ACCOUNTS_BY_EMAIL = "True";

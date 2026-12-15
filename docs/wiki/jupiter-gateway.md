@@ -57,9 +57,10 @@ policies), a playground to try a model or an MCP tool, and the request log.
 - **Request log**: every LLM call with its model, tokens, timing and cost, kept
   in `/var/lib/agentgateway/agentgateway.db` (SQLite). Prompts and answers are
   not stored (`accessLog.database.llm = metadata`): private documents and
-  health data pass through here. Cost is only filled in for models agentgateway
-  has prices for. Nothing prunes the file; it grows by one small row per
-  request (`du -h /var/lib/agentgateway` now and then).
+  health data pass through here. Nothing prunes the file; it grows by one small
+  row per request (`du -h /var/lib/agentgateway` now and then).
+- **What a prompt cost** is the cost column of that log: tokens used times the
+  model's price, see [Models and prices](#4-models-and-prices).
 
 ## 2. Settings, and why
 
@@ -72,7 +73,9 @@ clients. Field names are those of the v1.8.1 schema.
 | `config.storage.mode` | `readOnly` | the UI shows, the repo decides |
 | `config.database.url` + `accessLog.database.llm` | SQLite, `metadata` | a request log without the content (option `requestLog.enable`) |
 | `SESSION_KEY` | made once in `/var/lib/agentgateway/session.env` | MCP session IDs are encrypted; the key is in no repo and survives restarts |
-| `llm.discovery` | `disabled` | `/v1/models` lists the four `<provider>/*` patterns instead of 75 OpenAI models per provider that the provider does not have |
+| `llm.discovery` | `catalog` | `/v1/models` lists every model the catalog has for each provider, as `<provider>/<model>`: what a client such as the chat shows in its model picker |
+| `provider.custom.providerOverride` | the provider's name | models are looked up and priced under their own provider; with the plain `openAI` provider everything was listed and priced as OpenAI's |
+| `config.modelCatalog` | `pins/llm-catalog.json` + prices set in Nix | models and prices agentgateway's own catalog lacks |
 | `llm.policies.timeout` | first byte within 10 min, no silence longer than 5 min | a hung provider cannot hold a request forever; long enough for the CPU model |
 | `llm.policies.retry` | 2 retries, 1 s apart, on 429/502/503/504 | rides out a provider hiccup |
 | `llm.policies.localRateLimit` | 120 requests a minute over all clients (option `requestsPerMinute`, `null` = none) | a runaway agent loop gets `429` instead of burning credits |
@@ -95,8 +98,8 @@ nothing to set up in the UI:
 | `openrouter` | `https://openrouter.ai/api/v1` | `openrouter-api-key` |
 
 A request for `deepseek/deepseek-chat` goes to DeepSeek as `deepseek-chat`: the
-prefix picks the provider and is removed. Any model the provider has works;
-there is no list to maintain.
+prefix picks the provider and is removed. Any model the provider has works,
+listed in `/v1/models` or not.
 
 **Add a provider** (anything OpenAI-compatible):
 
@@ -109,11 +112,58 @@ there is no list to maintain.
 ```
 
 then `scripts/set-secret.sh jupiter mistral-api-key`, commit, push, `nsync jupiter`.
+Name it as agentgateway's catalog does (see the next section) and its models
+and prices come for free; otherwise give it `prices`, or add it to
+`scripts/update-llm-catalog.py`.
 
 MCP servers (`mcpServers`) and plain HTTP services behind the key (`routes`)
 are added the same way, in the same block.
 
-## 4. Once
+## 4. Models and prices
+
+Every request in the log has a cost: the tokens the provider reported, times
+the price of the model per million tokens. Prices come from three places,
+later ones winning:
+
+| Source | Covers | Kept current by |
+| --- | --- | --- |
+| agentgateway's built-in catalog | `deepseek`, and 22 others (`anthropic`, `openai`, `mistral`, `groq`, `xai`, ...) | the image: a newer agentgateway brings newer prices |
+| `pins/llm-catalog.json` (`services.agentgateway.modelCatalog`) | `venice`, `openrouter`: every text model with its price | `scripts/update-llm-catalog.py`, run by hand |
+| `prices` on a provider in `hosts/jupiter/default.nix` | `local` (zero: free, not unknown) | by hand |
+
+The same catalog is what `/v1/models` lists, so a model missing from it still
+works but is not in the chat's model picker and its requests have no cost.
+Run the script when a new model is missing or a price changed, then commit,
+push and `nsync jupiter`:
+
+```bash
+scripts/update-llm-catalog.py           # rewrite pins/llm-catalog.json now
+scripts/update-llm-catalog.py --check   # exit 1 if it would change
+```
+
+Both providers publish models and prices without a key
+(`openrouter.ai/api/v1/models`, `api.venice.ai/api/v1/models`). agentgateway
+refuses the **whole** file for one price with more than 6 decimals (the script
+rounds) and then runs on the built-in catalog alone: after a deploy,
+`journalctl -u podman-agentgateway | grep catalog` must be empty.
+
+Where to look:
+
+- per request: admin UI → request log, or
+  `journalctl -u podman-agentgateway | grep cost.total`
+  (`agw.ai.usage.cost.total` is USD);
+- a request without a cost: `curl -s 127.0.0.1:15020/metrics | grep cost_catalog_lookups`
+  counts lookups by result. Usual reason: the provider answered with a model
+  name the catalog does not have;
+- totals per provider and what is left: <https://credits.jupiter.vezzalini.org>
+  ([jupiter-credits.md](jupiter-credits.md)) asks the providers themselves.
+
+Limits: the cost is computed from list prices, so it is an estimate that can
+differ from the invoice (OpenRouter routes one model to hosts with different
+prices; its `openrouter/auto` has no price at all). Image generation and
+Whisper are not LLM requests and have no cost here.
+
+## 5. Once
 
 - `scripts/authelia-secrets.sh jupiter sv` creates the client key (and copies it to
   callisto for dictation).
@@ -122,12 +172,12 @@ are added the same way, in the same block.
 - Macs: put the key in the Keychain (dictation and any client read it there):
   `security add-generic-password -a "$USER" -s agentgateway -w`
 
-## 5. Use it
+## 6. Use it
 
 ```bash
 key=...   # sops -d --extract '["agentgateway-client-key"]' secrets/jupiter.yaml
 
-# which providers are there
+# every model, as <provider>/<model>
 curl -s https://gateway.jupiter.vezzalini.org/v1/models -H "Authorization: Bearer $key"
 
 # a chat completion on jupiter's own model
@@ -141,23 +191,23 @@ claude mcp add --transport http jupiter https://gateway.jupiter.vezzalini.org/mc
 ```
 
 Any OpenAI-compatible client works with base URL
-`https://gateway.jupiter.vezzalini.org/v1` and the key. Already using it:
-dictation ([jupiter-dictation.md](jupiter-dictation.md)) and the chat's microphone
-([jupiter-chat.md](jupiter-chat.md)).
+`https://gateway.jupiter.vezzalini.org/v1` and the key. Already using it: the
+chat, for every model and for its microphone ([jupiter-chat.md](jupiter-chat.md)),
+and dictation ([jupiter-dictation.md](jupiter-dictation.md)).
 
-## 6. Next steps, not done
+## 7. Next steps, not done
 
 - **One key per client, with a budget.** Today every client shares one key, so
   the request log cannot tell them apart. `llm.policies.apiKey.keys[]` takes
   several keys, each with `metadata`, `allowedModels` and `budgets` (a limit in
   `USD` or `Tokens` over a rolling window, `Audit` or `Block` when exceeded).
-  It needs one new secret per client, and a USD budget only counts models
-  agentgateway has prices for.
+  It needs one new secret per client; a USD budget counts every model that has
+  a price (section 4).
 - **Failover between providers.** `llm.virtualModels[].routing.failover` serves
   one public model name from several real ones in priority order. It needs a
   decision on which model stands in for which.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 - `journalctl -u podman-agentgateway`: a config error names the field. The
   config can be checked before deploying against the release's schema:

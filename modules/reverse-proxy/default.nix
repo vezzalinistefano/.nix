@@ -85,6 +85,15 @@ in
               default = true;
               description = "Pass websocket upgrades through (most web UIs need it).";
             };
+            streaming = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                For an API that streams tokens or thinks for minutes (an LLM
+                gateway): pass each chunk on at once instead of buffering, and
+                wait 10 minutes for the upstream instead of nginx's 60 seconds.
+              '';
+            };
             maxBodySize = lib.mkOption {
               type = lib.types.str;
               default = "100m";
@@ -196,7 +205,14 @@ in
           useACMEHost = cfg.domain;
           forceSSL = true;
           http2 = true;
-          extraConfig = "client_max_body_size ${h.maxBodySize};";
+          extraConfig = ''
+            client_max_body_size ${h.maxBodySize};
+          ''
+          + lib.optionalString h.streaming ''
+            proxy_buffering off;
+            proxy_read_timeout 600s;
+            proxy_send_timeout 600s;
+          '';
           locations = {
             "/" = upstream // {
               extraConfig = lib.optionalString fa.enable (

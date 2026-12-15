@@ -114,6 +114,8 @@ in
     hosts.gateway = {
       upstream = "http://127.0.0.1:${toString config.services.agentgateway.port}";
       forwardAuth.enable = false;
+      # Token streams, and a CPU model that can think for minutes
+      streaming = true;
     };
     # agentgateway's admin UI (config, request log, playground): Authelia only.
     # It shows the provider keys' config, so never turn forwardAuth off here.
@@ -209,11 +211,19 @@ in
   # (modules/agentgateway, docs/wiki/jupiter-gateway.md)
   services.agentgateway = {
     enable = true;
+    # Venice's and OpenRouter's models with their prices, so every request has a
+    # cost (refresh: scripts/update-llm-catalog.py). DeepSeek's are built in.
+    modelCatalog = ../../pins/llm-catalog.json;
     providers = [
       # On jupiter's CPU: for anything private (documents, dictation)
       {
         name = "local";
         url = "http://127.0.0.1:${toString config.services.local-llm.port}/v1";
+        # Free, and listed in /v1/models
+        prices."qwen3-vl-4b" = {
+          input = "0";
+          output = "0";
+        };
       }
       {
         name = "deepseek";
@@ -299,10 +309,11 @@ in
     url = "https://chat.${config.services.reverse-proxy.domain}";
     # Only through the proxy: the container listens on 127.0.0.1:8080
     openFirewall = false;
-    # Venice's own default model (trait `default` in https://api.venice.ai/api/v1/models)
-    defaultModel = "deepseek-v4-1-flash-1017-uncensored";
+    # Venice's own default model (trait `default` in https://api.venice.ai/api/v1/models),
+    # under the name the gateway gives it: <provider>/<model>
+    defaultModel = "venice/deepseek-v4-1-flash-1017-uncensored";
     # Titles, tags and search queries: the same cheap model, whatever the chat uses
-    taskModel = "deepseek-v4-1-flash-1017-uncensored";
+    taskModel = "venice/deepseek-v4-1-flash-1017-uncensored";
     # The models can search the web (SearXNG) and run code in a sandbox (Open Terminal)
     webSearch.enable = true;
     terminal.enable = true;
@@ -327,18 +338,13 @@ in
         description = "Remaining credit with DeepSeek, Venice and OpenRouter";
       }
     ];
+    # One provider: agentgateway, which holds the real provider keys, serves every
+    # model as <provider>/<model> and logs what each request cost
+    # (docs/wiki/jupiter-gateway.md)
     providers = [
       {
-        url = "https://api.deepseek.com/v1";
-        keySecret = "deepseek-api-key";
-      }
-      {
-        url = "https://api.venice.ai/api/v1";
-        keySecret = "venice-api-key";
-      }
-      {
-        url = "https://openrouter.ai/api/v1";
-        keySecret = "openrouter-api-key";
+        url = "https://gateway.${config.services.reverse-proxy.domain}/v1";
+        keySecret = "agentgateway-client-key";
       }
     ];
   };

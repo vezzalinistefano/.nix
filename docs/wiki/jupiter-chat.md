@@ -24,9 +24,21 @@ terminal, `opencode` on jupiter (in a herdr pane, see
 | API keys + session key | `secrets/jupiter.yaml`, rendered into the env file by the module |
 | opencode with the same keys | `modules/opencode`, imported by `home/server` |
 
-All three providers speak the OpenAI API, so Open WebUI talks to them directly;
-there is no LiteLLM in between. Add one only if several tools should share one
-endpoint with per-key budgets.
+Open WebUI has **one provider: agentgateway**
+(`https://gateway.jupiter.vezzalini.org/v1`, [jupiter-gateway.md](jupiter-gateway.md)).
+The gateway holds the DeepSeek, Venice and OpenRouter keys and jupiter's own
+model, lists every model as `<provider>/<model>` and logs what each request
+cost (<https://gateway-ui.jupiter.vezzalini.org> → request log). Image
+generation is the exception: it still calls Venice directly, the gateway does
+not forward image requests.
+
+**The repo decides the settings.** Open WebUI's saved configuration is switched
+off (`ENABLE_PERSISTENT_CONFIG=False`): connections, default and task model,
+web search, images, microphone and tool servers always come from
+`services.llm-chat`. Admin Panel → Settings still opens and a change there
+works, but only until the next restart. Chats, users, and per-model settings
+(Admin Panel → Settings → Models: hide a model, default features) are data,
+not configuration, and are kept.
 
 It runs the official image, not nixpkgs' `open-webui`: that package is unfree, so
 it is not on cache.nixos.org and jupiter had to compile it on every bump. The
@@ -42,36 +54,31 @@ Its data (`/var/lib/open-webui`) carried over from the native service.
    *pending* and cannot chat until the admin approves them.
 2. Optional, to close sign-ups completely: Admin Panel → Settings → General →
    *Enable New Sign Ups* off.
-3. Admin Panel → Settings → Connections should list the three OpenAI
-   connections; the model picker then shows all their models. Hide the ones
-   you never use in Admin Panel → Settings → Models.
+3. Admin Panel → Settings → Connections lists one OpenAI connection, the
+   gateway; the model picker shows every model of every provider (some 600).
+   Hide the ones you never use in Admin Panel → Settings → Models.
 
 ## 2. Keys and providers
 
-The keys are the same as callisto's. To change one:
+The chat holds one key, the gateway's (`agentgateway-client-key`). The provider
+keys belong to the gateway; to change one:
 
 ```bash
 scripts/set-secret.sh jupiter openrouter-api-key   # or deepseek-/venice-api-key
-git commit secrets/jupiter.yaml && git push         # or nrs jupiter right away
+git commit secrets/jupiter.yaml && git push         # then nsync jupiter
 ```
 
-The service restarts by itself when the rendered env file changes.
-
 **Default model**: `services.llm-chat.defaultModel` in `hosts/jupiter/default.nix`
-(today Venice's own default, `deepseek-v4-1-flash-1017-uncensored`). Like the
-connections it only applies while Open WebUI has no saved value: on an existing
-install set it in Admin Panel → Settings → Models.
+(today Venice's own default, `venice/deepseek-v4-1-flash-1017-uncensored`), and
+`taskModel` for titles and tags. Model names carry the gateway's prefix.
 
-**Open WebUI keeps its connection settings in its own database** after the
-first start (`/var/lib/open-webui`): environment changes to URLs or keys only
-apply to a fresh database. On a running install, edit them in Admin Panel →
-Settings → Connections instead (or reset the connections there).
+To add a provider, add it to the gateway
+([jupiter-gateway.md](jupiter-gateway.md#3-providers)); the chat needs nothing.
 
-To add a provider: store its key (`scripts/set-secret.sh jupiter <name>-api-key`),
-append `{ url = "<OpenAI-compatible base URL>"; keySecret = "<name>-api-key"; }`
-to `services.llm-chat.providers` in `hosts/jupiter/default.nix` (the module
-declares the secret and builds the env file), deploy, then add it by hand in
-Connections on the running install.
+**What a chat cost**: the gateway's request log has one row per request with
+tokens and cost. A single message is several requests: the answer, plus the
+title, tags and follow-up suggestions (the task model), plus a search query
+when web search is on.
 
 Another host can get the same chat: import `modules/llm-chat` and sops-nix,
 set `services.llm-chat`.
@@ -118,12 +125,8 @@ as a default for the model: Admin Panel → Settings → Models → the model (o
 global defaults) → Default Features / Tools. A model without tool support
 ignores all of this: pick one that has it.
 
-**First deploy on the existing install**: these settings reach Open WebUI as
-environment variables, and Open WebUI prefers whatever was saved in its Admin
-Panel. A page never saved there takes the environment; one that was saved keeps
-its value. After the deploy check Admin Panel → Settings → *Web Search*,
-*Images*, *Integrations* (tool server and terminal) and *Interface* (task
-model); if one is empty, fill it with the values below and save.
+**What the repo sets** (nothing to fill in by hand; a value changed in the
+Admin Panel returns to this at the next restart):
 
 | Setting | Value |
 | --- | --- |
