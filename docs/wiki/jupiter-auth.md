@@ -61,6 +61,10 @@ The script only creates the secrets that are missing, so you can run it again sa
 
 ## 2. Day to day
 
+- One login per browser covers every jupiter page. You stay logged in for a
+  day of inactivity and a week at most, or 3 months if you tick **Remember me**
+  (`services.authelia-sso.session`). Sessions live in Redis, so a deploy does
+  not log you out.
 - Change your password: run `scripts/set-secret.sh` with a new argon2 hash
   (`nix run nixpkgs#authelia -- crypto hash generate argon2`), commit and deploy.
   The portal cannot do it, because the user file is read-only.
