@@ -10,7 +10,7 @@ It is **not** the `vezzalini.org` machine: that name resolves locally to
 `192.168.8.154`, a separate host that stays as it is.
 
 Installed with [nixos-anywhere](https://github.com/nix-community/nixos-anywhere),
-then it updates itself from the `release` branch: the deploying machine evaluates
+then it is updated from `main` on GitHub with `nsync`: the deploying machine evaluates
 the flake, jupiter builds and switches its own system.
 
 > Verify the commands against the current upstream docs if something fails, since
@@ -137,35 +137,35 @@ ssh sv@jupiter.vezzalini.org      # or ssh sv@<lease-IP>
 
 ## 4. Update
 
-### Automatically
+### From `main` (the normal way)
 
-`system.autoUpgrade` in `hosts/jupiter/default.nix` follows
-`github:vezzalinistefano/.nix/release#jupiter`, the branch CI only advances for a
-green `main`. Once a day (or at the next boot if it was off) jupiter builds what
-was pushed and switches. So: edit, commit, push to `main`, done. It never reboots
-by itself.
+Nothing upgrades jupiter by itself. Its `nixos-upgrade` service
+(`system.autoUpgrade` in `hosts/jupiter/default.nix`, with the timer switched
+off) builds `github:vezzalinistefano/.nix/main#jupiter` and switches, without
+rebooting. CI does not gate it: what is on `main` is what gets installed, so run
+the checks before pushing. A notification every Monday on the Macs and callisto
+reminds you to update (`modules/update-reminder`).
 
-To apply it now instead of waiting, from any machine with the clone:
+Edit, commit, push to `main`, then from any machine with the clone:
 
 ```bash
 nsync                  # jupiter and callisto; or `nsync jupiter`
 ```
 
-`nsync` (`modules/zsh`) waits until CI has put your pushed HEAD on `release`,
-then runs `nixos-upgrade` on each host, the same job as the nightly one. This is
+`nsync` (`modules/zsh`) checks that your HEAD is pushed to `main`,
+then runs `nixos-upgrade` on each host. This is
 the normal way to deploy: commit, push, `nsync`. What runs is then always what is
 on GitHub.
 
 ```bash
 sudo systemctl start nixos-upgrade     # on jupiter: the same, for that host only
 journalctl -u nixos-upgrade -e         # what the last run did
-systemctl list-timers nixos-upgrade    # when the next run is
 ```
 
 ### By hand, from another machine (for trying things)
 
-These deploy the local tree, uncommitted edits included. The next nightly
-upgrade switches back to `release`, so anything not pushed by then is undone.
+These deploy the local tree, uncommitted edits included. The next `nsync`
+switches back to `main`, so anything not pushed by then is undone.
 
 ```bash
 nrs jupiter          # build on jupiter and switch

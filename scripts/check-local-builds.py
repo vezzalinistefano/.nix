@@ -3,7 +3,7 @@
 
 Tier 1 of docs/wiki/adding-software.md means "in nixpkgs AND cached": an
 uncached package is compiled on the host itself, at every nixpkgs bump, in the
-nightly upgrade. On jupiter that once meant paperless-ngx's test suite with one
+upgrade. On jupiter that once meant paperless-ngx's test suite with one
 worker per core, which exhausted the RAM. This check runs the same dry-run CI
 already does and lists what would be built: every entry there is by definition
 not in the cache. Config files, units and wrappers are always built locally and

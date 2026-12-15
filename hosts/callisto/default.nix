@@ -244,24 +244,22 @@
   };
 
   hardware.bluetooth.enable = true;
-  # Follows the gated `release` branch on GitHub, which CI only advances for a green
-  # `main`: once a day (or at the next boot if it was off) it builds what was pushed and
-  # switches to it. Versions come from the committed flake.lock, so nothing changes unless
-  # it was pushed. Run it now: `sudo systemctl start nixos-upgrade`
+  # No automatic upgrades: the timer is off, and a weekly notification reminds to update
+  # (modules/update-reminder). autoUpgrade stays enabled only for its service,
+  # nixos-upgrade, which builds `main` from GitHub and switches to it: `nsync` runs it,
+  # or here `sudo systemctl start nixos-upgrade`.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:vezzalinistefano/.nix/release#${config.networking.hostName}";
-    dates = "daily";
-    persistent = true;
-    randomizedDelaySec = "10min";
+    flake = "github:vezzalinistefano/.nix/main#${config.networking.hostName}";
     operation = "switch";
     allowReboot = false;
   };
+  systemd.timers.nixos-upgrade.enable = false;
 
   # Firmware updates: `fwupdmgr refresh && fwupdmgr update`
   services.fwupd.enable = true;
 
-  # Say it out loud when the daily upgrade fails, instead of leaving it in the journal
+  # Say it out loud when an upgrade fails, instead of leaving it in the journal
   systemd.services.nixos-upgrade.onFailure = [ "nixos-upgrade-failed.service" ];
   systemd.services.nixos-upgrade-failed = {
     description = "Report a failed nixos-upgrade";

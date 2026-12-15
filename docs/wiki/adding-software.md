@@ -34,7 +34,7 @@ Never `latest`, `main`, `master` or any moving reference for tiers 2 and 3. The
 `services.llm-chat` module even asserts it (`@sha256:` required).
 
 Why "and in the cache" for tier 1: an uncached package is compiled on the host,
-at install and again on every version bump in the nightly auto-upgrade (Open
+at install and again on every version bump at each upgrade (Open
 WebUI: ~20 min of frontend build; paperless-ngx: its whole test suite, one worker
 per core, which used all of jupiter's RAM). A prebuilt image is the same software,
 prebuilt.
@@ -129,7 +129,7 @@ then `nix flake update <name>` and use `inputs.<name>.packages.${system}.<pkg>`.
   (`X.Y[.Z]`, same `v` style as the current tag). A newer release replaces the
   PR's commit. **Nothing merges these automatically**: read the release notes
   (breaking changes, database migrations), merge, and the host picks it up at
-  its next auto-upgrade.
+  the next `nsync`.
 
 By hand:
 

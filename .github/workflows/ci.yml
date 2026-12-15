@@ -1,10 +1,10 @@
-# Gates `main`: callisto installs what is on `release`, and `release` only ever gets
-# commits whose CI is green. Nothing here builds a host configuration, so it stays cheap.
+# Checks `main` and pull requests. It does not gate deployment: the hosts install what is
+# on `main`, green or not. Nothing here builds a host configuration, so it stays cheap.
 name: CI
 
 on:
   push:
-    branches: [ main, release ]
+    branches: [ main ]
   pull_request:
 
 permissions:

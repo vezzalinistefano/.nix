@@ -14,7 +14,7 @@ Day-to-day keys and CLI: [herdr-cheatsheet.md](herdr-cheatsheet.md).
 | `linger = true` for `sv` (user services start at boot, survive logout) | `hosts/jupiter/default.nix` |
 | herdr itself (pinned version, seeds `~/.config/herdr/config.toml`) | `modules/herdr`, flake input `herdr` |
 
-The unit is marked `X-RestartIfChanged=false`: the daily auto-upgrade never
+The unit is marked `X-RestartIfChanged=false`: an upgrade never
 restarts it, because a restart kills every pane and agent. A herdr bump therefore
 only takes effect at the next reboot or with a deliberate restart (§4).
 `herdr server stop` stops it for good (until reboot); a crash restarts it.
@@ -120,7 +120,7 @@ herdr status server                    # version, socket, compatibility
 ```
 
 **Updating herdr**: bump the `herdr` input in `flake.nix`, push, let the
-auto-upgrade install it. The running server stays on the old version until it is
+next `nsync` install it. The running server stays on the old version until it is
 restarted. Restarting **ends every pane and agent**, so do it when they are idle:
 
 ```bash

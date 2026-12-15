@@ -75,14 +75,13 @@ Afterwards:
 
 ## 2. Update (day to day)
 
-### Automatically
+### From `main` (the normal way)
 
-callisto follows the `main` branch of this repository on GitHub (`system.autoUpgrade` in `hosts/callisto/default.nix`). Once a day, or at the next boot if it was off, it builds what was pushed and switches to it. So: edit on the Mac, commit, push to `main`, done.
+Nothing upgrades callisto by itself. Its `nixos-upgrade` service (`system.autoUpgrade` in `hosts/callisto/default.nix`, with the timer switched off) builds the `main` branch of this repository from GitHub and switches to it. So: edit, commit, push to `main`, then `nsync`. A notification every Monday reminds you to update (`modules/update-reminder`).
 
 ```bash
-sudo systemctl start nixos-upgrade     # on callisto: do it now instead of waiting
+sudo systemctl start nixos-upgrade     # on callisto: the same as `nsync callisto`
 journalctl -u nixos-upgrade -e         # what the last run did
-systemctl list-timers nixos-upgrade    # when the next run is
 ```
 
 - Package versions come from the committed `flake.lock`: nothing is updated unless you pushed it.

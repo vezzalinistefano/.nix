@@ -137,7 +137,7 @@ nix run github:nix-community/nixos-anywhere -- \
 
 ## Aggiornamenti
 
-- **Automatici**: `release` (CI avanza solo `main` verde), 1×/giorno
+- **Da `main`**: `nsync` (nessun aggiornamento automatico; promemoria ogni lunedì)
 - **Manuali**:
 
 ```bash
@@ -187,7 +187,7 @@ nix fmt                                             ✅
 
 1. Completare l'install (kexec → disko → reboot)
 2. `ssh sv@jupiter.vezzalini.org`, commit dell'hardware scan
-3. Commit + push → CI → `release` per l'autoUpgrade
+3. Commit + push su `main`, poi `nsync`
 4. DHCP reservation, `fwupdmgr update`
 5. Opzionale: sops/age, restic, LUKS/TPM2
 

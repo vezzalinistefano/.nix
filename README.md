@@ -23,11 +23,11 @@ nrt callisto   # activate without making it the boot default
 # jupiter (headless server): same commands, with the sudo password of sv
 nrs jupiter
 
-# callisto updates itself daily from the `release` branch
+# nothing updates itself: push to `main`, then `nsync` (jupiter and callisto) or `drs` (a Mac)
 ```
 
-`release` only moves for commits whose CI on `main` passed, so a broken push never reaches
-the laptop. Run the checks before pushing:
+`nsync` installs what is on `main` whether CI passed or not, so run the checks before
+pushing:
 
 ```bash
 nix flake check     # formatting, scripts, contrast

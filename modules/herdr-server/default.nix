@@ -20,7 +20,7 @@ in
   systemd.user.services.herdr = {
     Unit = {
       Description = "herdr server (persistent panes and agents)";
-      # A home-manager switch (every auto-upgrade that touches this unit or bumps
+      # A home-manager switch (every upgrade that touches this unit or bumps
       # herdr) must not restart it: that would kill every pane and agent. The
       # running server keeps its version; the new one takes over at the next
       # reboot or after `systemctl --user restart herdr`. Clients and servers of

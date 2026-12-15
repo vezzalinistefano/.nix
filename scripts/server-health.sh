@@ -26,14 +26,14 @@ echo "== $(hostname) · $(nixos-version) · up $((up / 86400))d $((up % 86400 / 
 failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | xargs)
 [[ -z $failed ]] && ok "no failed units" || fail "failed units: $failed"
 
-# 2. Last automatic upgrade (daily; >2 days means the timer or the build is stuck)
+# 2. Last upgrade (run by hand with `nsync`; >14 days means it is time to update)
 last=$(journalctl -u nixos-upgrade -o short-unix --no-pager -g 'Finished NixOS Upgrade|Failed to start NixOS Upgrade' 2>/dev/null | tail -1)
 if [[ -z $last ]]; then
   warn "nixos-upgrade: no run in the journal"
 else
   age=$(( ($(date +%s) - ${last%%.*}) / 3600 ))
   if [[ $last == *Failed* ]]; then fail "nixos-upgrade: last run failed ${age}h ago (journalctl -u nixos-upgrade -e)"
-  elif (( age > 48 )); then warn "nixos-upgrade: last success ${age}h ago"
+  elif (( age > 336 )); then warn "nixos-upgrade: last success $((age / 24)) days ago, run nsync"
   else ok "nixos-upgrade: last success ${age}h ago"; fi
 fi
 

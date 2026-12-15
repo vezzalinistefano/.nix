@@ -8,6 +8,7 @@
     ../../modules/antigravity-cli
     ../../modules/linearmouse
     ../../modules/pam-reattach
+    ../../modules/update-reminder
     ../../modules/pinentry-mac
     ../../modules/raycast
     ../../modules/signal

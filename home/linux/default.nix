@@ -4,6 +4,7 @@
 {
   imports = [
     ../../modules/awww
+    ../../modules/update-reminder
     ../../modules/claude-code
     ../../modules/dictate
     ../../modules/direnv

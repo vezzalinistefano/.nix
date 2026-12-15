@@ -6,7 +6,7 @@
 # hand to skip the wait when an urgent security fix is in it.
 #
 # Merges with FLAKE_LOCK_TOKEN, not GITHUB_TOKEN: a push made with GITHUB_TOKEN would not
-# start CI on main, and then promote.yml would never move `release`.
+# start CI on main.
 name: Auto-merge flake.lock
 
 on:

@@ -5,7 +5,6 @@
 }:
 {
   imports = [
-    ./auto-upgrade.nix
     ./homebrew.nix
     ./tailscale.nix
     ../../modules/skhd

@@ -9,9 +9,12 @@ sections below.
 
 ## 0. What runs by itself
 
+Upgrades do not: jupiter changes only when you run `nsync` (which starts its
+`nixos-upgrade` service: builds `main#jupiter` from GitHub and switches, never
+reboots). A notification every Monday on the Macs and callisto reminds you.
+
 | Job | When | Unit | What it does |
 | --- | --- | --- | --- |
-| Auto-upgrade | daily (catches up at boot) | `nixos-upgrade` | builds `release#jupiter` from GitHub and switches; **never reboots** |
 | Garbage collection | weekly, Mon 00:00 | `nix-gc` | deletes generations older than 7 days, then unreferenced store paths |
 | Store optimisation | daily | `nix-optimise` | hard-links identical files in `/nix/store` |
 | TRIM | weekly | `fstrim` | trims the NVMe |
@@ -57,7 +60,7 @@ discrete GPU has no RAS EEPROM; harmless).
 
 ## 2. When flagged: reboot
 
-The auto-upgrade switches userspace but not the running kernel. When the check
+An upgrade switches userspace but not the running kernel. When the check
 says `reboot pending`, reboot at a quiet moment:
 
 ```bash
@@ -94,9 +97,9 @@ No disk passphrase, so it comes back by itself. If it does not, see
   `hosts/jupiter/default.nix` lists only machines you still use.
 - **sudo password**: rotate if it was ever typed on a machine you do not trust:
   `ssh -t sv@jupiter.vezzalini.org passwd`.
-- **Release lag**: `nixos-version` on jupiter should match the nixpkgs date in
-  `flake.lock` on `release` within a few days. A big gap means the flake.lock PR
-  or CI is stuck, not jupiter.
+- **Version lag**: `nixos-version` on jupiter should match the nixpkgs date in
+  `flake.lock` on `main` within a few days. A big gap means the flake.lock PR
+  is stuck or the upgrade is failing.
 - **Physical**: dust filters and fans, cables, the UPS if one is added.
 - **Backups** (once set up, see [jupiter-setup.md §6](jupiter-setup.md#6-manual-steps-after-the-install)):
   restore one file to prove they work.
@@ -114,19 +117,21 @@ sudo systemctl reset-failed      # clear the list
 ```
 
 If the fix is in the configuration, change it in the repo, push to `main`, and
-either wait for the next auto-upgrade or apply it now with `nsync jupiter`.
+apply it with `nsync jupiter`.
 
 ### 5.2 The upgrade failed or is stale
 
 ```bash
 journalctl -u nixos-upgrade -e      # on jupiter: build or switch error?
-systemctl list-timers nixos-upgrade # timer still scheduled?
 ```
 
-- **Build error**: it built what CI passed, so usually a transient fetch error
-  (GitHub, cache.nixos.org). Retry: `sudo systemctl start nixos-upgrade`.
-- **Stale but not failing**: `release` has not moved. Check CI on GitHub and the
-  open flake.lock PR; jupiter is fine.
+- **Build error**: it builds whatever is on `main`, so first check CI on GitHub
+  for that commit: a red one means the push is broken, fix the repo. Green means
+  a transient fetch error (GitHub, cache.nixos.org); retry:
+  `sudo systemctl start nixos-upgrade`. jupiter stays on the previous generation
+  meanwhile.
+- **Stale but not failing**: nobody ran `nsync`. The health check warns after
+  14 days without an upgrade.
 - **Switch broke something**: `sudo nixos-rebuild switch --rollback`, then fix
   the repo. A bad generation can also be skipped at boot from the systemd-boot
   menu (physical console).

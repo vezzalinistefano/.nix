@@ -1,6 +1,6 @@
 # jupiter: x86_64 physical server (Giga-byte board, Ryzen 5 2600, 15 GiB RAM)
 # that used to run Proxmox 9 on the NVMe (hostname `solaris`, 192.168.1.35).
-# Headless: SSH, avahi and autoUpgrade, no desktop. Also the home NAS and
+# Headless: SSH and avahi, no desktop; upgraded with `nsync`. Also the home NAS and
 # media server (modules/nas, modules/media-stack). Installed with nixos-anywhere, see
 # docs/wiki/jupiter-setup.md; upkeep in docs/wiki/jupiter-maintenance.md.
 {
@@ -472,18 +472,16 @@ in
     };
   };
 
-  # Follows the gated `release` branch on GitHub, like callisto: CI only moves
-  # it for a green `main`, and jupiter builds and switches to it once a day.
-  # Never reboots by itself. Run it now: `sudo systemctl start nixos-upgrade`
+  # No automatic upgrades, like callisto: the timer is off. autoUpgrade stays enabled
+  # only for its service, nixos-upgrade, which builds `main` from GitHub and switches
+  # to it: `nsync` runs it, or here `sudo systemctl start nixos-upgrade`. Never reboots.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:vezzalinistefano/.nix/release#${config.networking.hostName}";
-    dates = "daily";
-    persistent = true;
-    randomizedDelaySec = "10min";
+    flake = "github:vezzalinistefano/.nix/main#${config.networking.hostName}";
     operation = "switch";
     allowReboot = false;
   };
+  systemd.timers.nixos-upgrade.enable = false;
 
   # Firmware updates: `fwupdmgr refresh && fwupdmgr update`
   services.fwupd.enable = true;

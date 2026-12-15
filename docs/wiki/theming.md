@@ -84,7 +84,7 @@ dip below 7:1. Set `stylix.opacity.terminal = 1.0` for a strict guarantee. The b
 ## Switching dark ↔ light on callisto
 
 The light theme is a NixOS specialisation (`hosts/callisto/theme.nix`), so both variants are
-built together and switching is instant — no rebuild, and the daily `release` auto-upgrade keeps
+built together and switching is instant — no rebuild, and upgrades (`nsync`) keep
 working:
 
 ```bash
