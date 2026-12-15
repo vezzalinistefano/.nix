@@ -103,7 +103,7 @@ callisto non cambia (default `desktop = true`).
 - **sudo chiede la password** di `sv` (`wheelNeedsPassword = true`)
 - La password vive in `/etc/shadow` (`passwd`), **mai nel repo**
 - SSH resta key-only: la password serve a sudo e alla console fisica
-- `nrs jupiter` la chiede; rotazione: `ssh -t sv@jupiter.local passwd`
+- `nrs jupiter` la chiede; rotazione: `ssh -t sv@jupiter.vezzalini.org passwd`
 
 ---
 
@@ -186,7 +186,7 @@ nix fmt                                             ✅
 ## Prossimi passi
 
 1. Completare l'install (kexec → disko → reboot)
-2. `ssh sv@jupiter.local`, commit dell'hardware scan
+2. `ssh sv@jupiter.vezzalini.org`, commit dell'hardware scan
 3. Commit + push → CI → `release` per l'autoUpgrade
 4. DHCP reservation, `fwupdmgr update`
 5. Opzionale: sops/age, restic, LUKS/TPM2

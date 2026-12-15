@@ -177,7 +177,7 @@
   # Wired DHCP or Wi-Fi (on the console: `nmtui`)
   networking.networkmanager.enable = true;
 
-  # Announces jupiter.local on the LAN, so `nrs jupiter` needs no fixed address.
+  # Announces jupiter.local on the LAN (`nrs`/`nsync` use jupiter.vezzalini.org instead).
   # A DHCP reservation in the router is still worth it.
   services.avahi = {
     enable = true;

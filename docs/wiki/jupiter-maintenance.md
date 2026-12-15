@@ -26,7 +26,7 @@ sections below.
 From callisto or a Mac:
 
 ```bash
-~/.nix/scripts/server-health.sh               # sv@jupiter.local
+~/.nix/scripts/server-health.sh               # sv@jupiter.vezzalini.org
 ~/.nix/scripts/server-health.sh sv@<IP>        # if .local does not resolve
 ~/.nix/scripts/server-health.sh sv@jupiter.vezzalini.org   # away from home, via Tailscale
 ```
@@ -62,7 +62,7 @@ says `reboot pending`, reboot at a quiet moment:
 
 ```bash
 herdr --machine jupiter agent list   # a reboot ends every herdr pane and agent
-ssh -t sv@jupiter.local sudo systemctl reboot
+ssh -t sv@jupiter.vezzalini.org sudo systemctl reboot
 # ~1 minute later
 ~/.nix/scripts/server-health.sh
 ```
@@ -74,17 +74,17 @@ No disk passphrase, so it comes back by itself. If it does not, see
 
 1. **Firmware**: if the check showed updates:
    ```bash
-   ssh -t sv@jupiter.local 'fwupdmgr get-updates && sudo fwupdmgr update'
+   ssh -t sv@jupiter.vezzalini.org 'fwupdmgr get-updates && sudo fwupdmgr update'
    ```
    A BIOS update can reset boot settings: check after the reboot that it
    still boots NixOS (systemd-boot) and that Secure Boot is still off.
 2. **SMART report** (smartd only reports changes; read the totals):
    ```bash
-   ssh -t sv@jupiter.local sudo smartctl -a /dev/nvme0n1 | grep -E 'Critical Warning|Percentage Used|Media and Data Integrity|Unsafe Shutdowns|Temperature:'
+   ssh -t sv@jupiter.vezzalini.org sudo smartctl -a /dev/nvme0n1 | grep -E 'Critical Warning|Percentage Used|Media and Data Integrity|Unsafe Shutdowns|Temperature:'
    ```
    `Percentage Used` grows slowly; `Critical Warning` must be `0x00` and
    `Media and Data Integrity Errors` must be `0`.
-3. **Rollback works**: `ssh sv@jupiter.local ls /nix/var/nix/profiles/` should
+3. **Rollback works**: `ssh sv@jupiter.vezzalini.org ls /nix/var/nix/profiles/` should
    show more than one `system-*-link`; the previous generation is what
    `sudo nixos-rebuild switch --rollback` goes back to.
 
@@ -93,7 +93,7 @@ No disk passphrase, so it comes back by itself. If it does not, see
 - **SSH keys**: `users.users.sv.openssh.authorizedKeys.keys` in
   `hosts/jupiter/default.nix` lists only machines you still use.
 - **sudo password**: rotate if it was ever typed on a machine you do not trust:
-  `ssh -t sv@jupiter.local passwd`.
+  `ssh -t sv@jupiter.vezzalini.org passwd`.
 - **Release lag**: `nixos-version` on jupiter should match the nixpkgs date in
   `flake.lock` on `release` within a few days. A big gap means the flake.lock PR
   or CI is stuck, not jupiter.
@@ -106,7 +106,7 @@ No disk passphrase, so it comes back by itself. If it does not, see
 ### 5.1 A unit failed
 
 ```bash
-ssh sv@jupiter.local
+ssh sv@jupiter.vezzalini.org
 systemctl --failed
 journalctl -u <unit> -e          # why
 sudo systemctl start <unit>      # retry once the cause is fixed
@@ -164,8 +164,10 @@ router. Check the router does not forward port 22.
 
 ### 5.6 Unreachable
 
-1. `getent hosts jupiter.local`: if it does not resolve, avahi or the LAN;
-   try the IP from the router's DHCP leases (MAC `e0:d5:5e:ae:b3:a1`).
+1. `dig +short jupiter.vezzalini.org` must print `192.168.8.182`, and
+   `nc -z 192.168.8.182 22` must succeed (away from home: Tailscale up, see
+   [jupiter-remote-access.md](jupiter-remote-access.md)). If the address changed,
+   find it in the router's DHCP leases (MAC `e0:d5:5e:ae:b3:a1`).
 2. Ping answers but SSH does not: `sshd` failed, use the physical console.
 3. Nothing answers: physical console. If a new generation does not boot,
    pick the previous one in the systemd-boot menu, then roll back.

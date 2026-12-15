@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Read-only health check of a NixOS host over SSH (no sudo, changes nothing).
-# Usage: scripts/server-health.sh [ssh-destination]   (default: sv@jupiter.local)
+# Usage: scripts/server-health.sh [ssh-destination]   (default: sv@jupiter.vezzalini.org)
 # Exit code: 0 all OK, 1 at least one WARN, 2 at least one FAIL / unreachable.
 # Runbook: docs/wiki/jupiter-maintenance.md
 set -euo pipefail
 
-dest=${1:-sv@jupiter.local}
+dest=${1:-sv@jupiter.vezzalini.org}
 
 if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$dest" true 2>/dev/null; then
   echo "FAIL  ssh $dest: unreachable (see the runbook, 'Unreachable')"

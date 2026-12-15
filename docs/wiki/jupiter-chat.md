@@ -36,7 +36,7 @@ Its data (`/var/lib/open-webui`) carried over from the native service.
 ## 1. First start (once)
 
 1. Open <https://chat.jupiter.vezzalini.org> (or, before the proxy is set up,
-   `ssh -L 8080:127.0.0.1:8080 sv@jupiter.local` and <http://localhost:8080>)
+   `ssh -L 8080:127.0.0.1:8080 sv@jupiter.vezzalini.org` and <http://localhost:8080>)
    **right after the first deploy** and create
    your account: the first account becomes **admin**. Later sign-ups land as
    *pending* and cannot chat until the admin approves them.

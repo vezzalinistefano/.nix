@@ -121,16 +121,16 @@ machine likely will not boot, since it has almost no kernel modules.
 ## 3. First login
 
 ```bash
-ssh sv@jupiter.local      # or ssh sv@<lease-IP>
+ssh sv@jupiter.vezzalini.org      # or ssh sv@<lease-IP>
 ```
 
 - The SSH host key changed with the install: `ssh-keygen -R <lease-IP>` and
-  `ssh-keygen -R jupiter.local` if ssh complains.
+  `ssh-keygen -R jupiter.vezzalini.org` if ssh complains.
 - sudo asks for the password of `sv`: set it once on the machine with `passwd`
   (it lands in `/etc/shadow`, which is mutable, so it survives deployments and
   never enters the repo). SSH is key-only, so that password is only used by
   `sudo` and by the physical console. `nrs jupiter` prompts for it.
-- To rotate it: `ssh -t sv@jupiter.local passwd`.
+- To rotate it: `ssh -t sv@jupiter.vezzalini.org passwd`.
 - Allowed keys today: `SWS000135` and `callisto`. Add another machine's
   `~/.ssh/id_ed25519.pub` to `users.users.sv.openssh.authorizedKeys.keys` in
   `hosts/jupiter/default.nix` and deploy.
@@ -172,9 +172,10 @@ nrs jupiter          # build on jupiter and switch
 nrt jupiter          # build and activate, but a reboot goes back to the previous system
 ```
 
-Both are the `nixos-deploy` function in `modules/zsh`: they use
-`sv@jupiter.local` and fall back to a given destination if `.local` does not
-resolve:
+Both are the `nixos-deploy` function in `modules/zsh`: they connect to
+`sv@jupiter.vezzalini.org` (public DNS → `192.168.8.182`, so it works at home and
+through Tailscale; other hosts use `sv@<host>.local`). Pass another destination if
+that does not work:
 
 ```bash
 nrs jupiter sv@<lease-IP>
@@ -197,7 +198,7 @@ To add a secret: `scripts/set-secret.sh jupiter <name>`, declare it in
 `sops.secrets` in `hosts/jupiter/default.nix`, commit, `nrs jupiter`.
 
 If jupiter is ever reinstalled its SSH host key changes: recompute the age key
-(`ssh sv@jupiter.local cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`),
+(`ssh sv@jupiter.vezzalini.org cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`),
 update `&age_jupiter` and run `sops updatekeys secrets/jupiter.yaml`.
 
 A `sv` password stored the callisto way (`hashedPasswordFile`) only applies when

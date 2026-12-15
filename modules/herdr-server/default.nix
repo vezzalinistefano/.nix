@@ -4,7 +4,7 @@
 #
 # Clients attach over SSH, the herdr binary here is the one ../herdr installs:
 # every host already has it as a saved machine (`machines` in ../herdr), or
-#   herdr --remote sv@jupiter.local                       # one-off attach
+#   herdr --remote sv@jupiter.vezzalini.org   # one-off attach
 # See docs/wiki/jupiter-herdr.md.
 {
   inputs,

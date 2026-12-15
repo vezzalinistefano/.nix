@@ -63,6 +63,12 @@ in
     fi
   '';
 
+  # Tabs named like tmux's automatic-rename (directory at a prompt, program while it
+  # runs; a name set by hand sticks). Details in autoname.zsh.
+  programs.zsh.initContent = lib.mkAfter ''
+    source ${pkgs.replaceVars ./autoname.zsh { jq = "${pkgs.jq}/bin/jq"; }}
+  '';
+
   # Saved machines (`herdr machine list`), see `machines` above
   home.activation.herdrMachines = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     herdrDir="''${XDG_STATE_HOME:-$HOME/.local/state}/herdr/client"

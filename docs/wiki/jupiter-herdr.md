@@ -48,10 +48,10 @@ One-off attach without saving a machine (jupiter's whole UI in this terminal,
 local keybindings):
 
 ```bash
-herdr --remote sv@jupiter.local
+herdr --remote sv@jupiter.vezzalini.org
 ```
 
-Or the tmux way: `ssh sv@jupiter.local`, then `herdr` there (it attaches to the
+Or the tmux way: `ssh sv@jupiter.vezzalini.org`, then `herdr` there (it attaches to the
 same server).
 
 From scripts or another agent, any socket command works with a prefix:
@@ -71,7 +71,7 @@ it is credentials:
 2. **Git access to GitHub**, pick one:
    - *Agent forwarding* (no key on jupiter): add to the client's `~/.ssh/config`
      ```text
-     Host jupiter.local
+     Host jupiter.vezzalini.org
        ForwardAgent yes
      ```
      herdr hands the forwarded agent to its panes while a client is attached.
@@ -87,6 +87,11 @@ it is credentials:
 
 ## 3. Daily use
 
+- Tab names follow tmux's `automatic-rename`, on every host
+  (`modules/herdr/autoname.zsh`, a zsh hook): the directory at a prompt (`~` at
+  home), the program while it runs (`nvim`, `claude`, `ssh:jupiter`), after a
+  one-second delay so short commands do not flicker. A tab renamed by hand keeps
+  its name; `herdr-tab-auto` in that tab turns automatic naming back on.
 - Start an agent: new workspace on jupiter → `claude` in a pane, or a
   worktree per branch (`prefix+shift+g`) to run several in parallel.
 - Leave: `prefix+q` detaches; the sidebar keeps showing jupiter's agents and
@@ -110,7 +115,7 @@ restarted. Restarting **ends every pane and agent**, so do it when they are idle
 
 ```bash
 herdr --machine jupiter agent list           # anything still working?
-ssh sv@jupiter.local systemctl --user restart herdr
+ssh sv@jupiter.vezzalini.org systemctl --user restart herdr
 ```
 
 A reboot of jupiter (pending kernel, §2 of the runbook) has the same effect:
@@ -118,7 +123,7 @@ herdr restores the workspace layout, not the processes.
 
 ## 5. Troubleshooting
 
-- **Client shows `! auth` / Attention**: `ssh sv@jupiter.local` must work on its
+- **Client shows `! auth` / Attention**: `ssh sv@jupiter.vezzalini.org` must work on its
   own first (key-only); then `herdr machine reconnect jupiter`.
 - **Server not running**: `systemctl --user start herdr` on jupiter. If it was
   never started after a boot, check linger: `loginctl show-user sv -p Linger`

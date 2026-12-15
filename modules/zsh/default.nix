@@ -175,10 +175,19 @@ in
 
           # nrs <host> / nrt <host>: push this flake's NixOS config to a host over SSH.
           # Runs on a Mac or a NixOS machine; the host builds its own closure.
-          # The SSH destination defaults to sv@<host>.local, pass another as the second argument.
+          # SSH destination of a NixOS host: jupiter by its public DNS name (resolves to
+          # its LAN address, reachable at home and through Tailscale), the rest by avahi
+          nixos-host-dest() {
+            case $1 in
+              jupiter) echo sv@jupiter.vezzalini.org ;;
+              *) echo "sv@$1.local" ;;
+            esac
+          }
+
+          # The SSH destination defaults to nixos-host-dest, pass another as the second argument.
           nixos-deploy() {
             local action=$1 host=''${2:?usage: nrs|nrt <host> [ssh-destination]}
-            local dest=''${3:-sv@$host.local}
+            local dest=''${3:-$(nixos-host-dest "$host")}
             nixos-rebuild "$action" --no-reexec \
               --flake "${repoPath}#$host" \
               --target-host "$dest" --build-host "$dest" \
@@ -222,7 +231,7 @@ in
               if [[ $h == "$HOST" ]]; then
                 sudo systemctl start nixos-upgrade.service
               else
-                ssh -t "sv@$h.local" sudo systemctl start nixos-upgrade.service
+                ssh -t "$(nixos-host-dest "$h")" sudo systemctl start nixos-upgrade.service
               fi || { echo "nsync: $h failed: journalctl -u nixos-upgrade -e on $h" >&2; return 1; }
             done
             echo "nsync: done (''${hosts[*]} on ''${head:0:7})"

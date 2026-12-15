@@ -26,7 +26,12 @@ let
       echo "skip: ${repo} has uncommitted changes"; exit 0
     fi
 
-    git fetch --quiet ${remote} release
+    # A connection that stalls (sleep, VPN, captive Wi-Fi) would otherwise hang the fetch
+    # for days, and launchd starts no new run while this one is alive.
+    if ! ${pkgs.coreutils}/bin/timeout --kill-after=10 120 \
+      /usr/bin/sudo -u ${user} ${pkgs.git}/bin/git -C ${repo} fetch --quiet ${remote} release; then
+      echo "skip: could not fetch release within 2 minutes"; exit 0
+    fi
     if [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ]; then
       echo "up to date at $(git rev-parse --short HEAD)"; exit 0
     fi

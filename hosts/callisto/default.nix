@@ -167,10 +167,24 @@
     extraSetFlags = [
       "--accept-routes"
       # No MagicDNS: callisto has no systemd-resolved, and tailscaled would fight
-      # NetworkManager over /etc/resolv.conf. Public DNS already resolves jupiter.
+      # NetworkManager over /etc/resolv.conf. jupiter's names come from networking.hosts below.
       "--accept-dns=false"
     ];
   };
+
+  # jupiter's names in /etc/hosts, so they resolve on any network: some DNS
+  # servers (hotels, offices, some routers) drop answers pointing to private
+  # addresses (DNS rebinding protection), which would break them away from home.
+  # The list is jupiter's own nginx hosts, so a new service is added here by itself.
+  networking.hosts =
+    let
+      proxy = inputs.self.nixosConfigurations.jupiter.config.services.reverse-proxy;
+    in
+    {
+      "192.168.8.182" = map (name: if name == "@" then proxy.domain else "${name}.${proxy.domain}") (
+        builtins.attrNames proxy.hosts
+      );
+    };
 
   # Desktop: Hyprland here, its configuration in modules/hyprland (home-manager)
   programs.hyprland.enable = true;
