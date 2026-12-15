@@ -35,8 +35,15 @@ Never `latest`, `main`, `master` or any moving reference for tiers 2 and 3. The
 
 Why "and in the cache" for tier 1: an uncached package is compiled on the host,
 at install and again on every version bump in the nightly auto-upgrade (Open
-WebUI: ~20 min of frontend build). A prebuilt image is the same software,
+WebUI: ~20 min of frontend build; paperless-ngx: its whole test suite, one worker
+per core, which used all of jupiter's RAM). A prebuilt image is the same software,
 prebuilt.
+
+A package can also *leave* the cache after a nixpkgs bump, when it fails on Hydra.
+CI catches that for jupiter: `scripts/check-local-builds.py jupiter` lists what the
+host would compile, and fails on any uncached package not on its allowlist. When it
+fails on the flake.lock PR, move the package to tier 2, or hold the PR until Hydra
+caches it again.
 
 ## 2. The checks
 

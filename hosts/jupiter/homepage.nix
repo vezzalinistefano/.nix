@@ -173,7 +173,7 @@ in
               href = site "paperless";
               description = "Documents, filed by the local LLM";
               icon = "paperless-ngx.png";
-              siteMonitor = local config.services.paperless.port;
+              siteMonitor = local config.services.paperless-stack.port;
             };
           }
           {

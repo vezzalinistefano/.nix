@@ -118,7 +118,7 @@ in
     # paperless logs in through Authelia itself (OIDC); its mobile app and the
     # API use paperless tokens
     hosts.paperless = {
-      upstream = "http://127.0.0.1:${toString config.services.paperless.port}";
+      upstream = "http://127.0.0.1:${toString config.services.paperless-stack.port}";
       forwardAuth.enable = false;
     };
     # paperless-gpt has no auth of its own: Authelia only
