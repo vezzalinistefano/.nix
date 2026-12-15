@@ -21,8 +21,8 @@
   },
   "open-terminal": {
     "image": "ghcr.io/open-webui/open-terminal",
-    "tag": "0.19.0",
-    "digest": "sha256:7573ee1240e3d175b768beeb5d93cd9448e55a3533739a3f12777d32e7b23fd3",
+    "tag": "0.19.2",
+    "digest": "sha256:edde57e1dc558e97d5585dc6ffa01a697fc4ed3f8dee49c097ef74979933bc5c",
     "usedBy": "modules/llm-chat"
   },
   "n8n-sandbox": {
