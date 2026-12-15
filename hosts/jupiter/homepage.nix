@@ -192,6 +192,13 @@ in
               siteMonitor = local config.services.authelia-sso.port;
             };
           }
+          {
+            Webmail = {
+              href = site "webmail";
+              description = "Home mailbox: Authelia codes, notifications";
+              icon = "roundcube.png";
+            };
+          }
         ];
       }
       {
