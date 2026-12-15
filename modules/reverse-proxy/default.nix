@@ -210,12 +210,30 @@ in
                   # Not logged in: Authelia answers 401 with the portal URL to go to
                   auth_request_set $redirection_url $upstream_http_location;
                   error_page 401 =302 $redirection_url;
+                  # Who logged in, for upstreams that trust the proxy (Grafana's
+                  # auth.proxy). Always set, so a client cannot send its own.
+                  auth_request_set $authelia_user $upstream_http_remote_user;
+                  auth_request_set $authelia_groups $upstream_http_remote_groups;
+                  auth_request_set $authelia_name $upstream_http_remote_name;
+                  auth_request_set $authelia_email $upstream_http_remote_email;
+                  proxy_set_header Remote-User $authelia_user;
+                  proxy_set_header Remote-Groups $authelia_groups;
+                  proxy_set_header Remote-Name $authelia_name;
+                  proxy_set_header Remote-Email $authelia_email;
                 ''
               );
             };
           }
           // lib.optionalAttrs (fa.enable && fa.bypassPaths != [ ]) {
-            "~ ^/(${lib.concatStringsSep "|" fa.bypassPaths})(/|$)" = upstream;
+            # No login here, so no identity either: drop whatever the client sent
+            "~ ^/(${lib.concatStringsSep "|" fa.bypassPaths})(/|$)" = upstream // {
+              extraConfig = ''
+                proxy_set_header Remote-User "";
+                proxy_set_header Remote-Groups "";
+                proxy_set_header Remote-Name "";
+                proxy_set_header Remote-Email "";
+              '';
+            };
           }
           // lib.optionalAttrs fa.enable {
             # Asked by auth_request above; Authelia gets the original URL and method

@@ -20,8 +20,10 @@ InfluxDB + intervals.icu ──[n8n "Health Brief", 07:00]──> openrouter/fre
 ```
 
 Private like every web UI on jupiter (the LAN, or Tailscale:
-[jupiter-remote-access.md](jupiter-remote-access.md)). Grafana asks for a login
-(`admin`, password in `secrets/jupiter.yaml`).
+[jupiter-remote-access.md](jupiter-remote-access.md)). The Authelia login is the only one: nginx hands Grafana the
+user Authelia let through (`Remote-User`), and Grafana signs that user in as an
+admin (`services.health-hub.proxyLogin`, Grafana's `auth.proxy`). The `admin`
+password in `secrets/jupiter.yaml` still works on Grafana's own login form.
 
 ## 0. How it is built
 

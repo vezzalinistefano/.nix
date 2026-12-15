@@ -46,6 +46,17 @@ in
       default = 16384;
       description = "Tokens of context: a long document plus the filing prompt.";
     };
+
+    idleSleepSeconds = lib.mkOption {
+      type = lib.types.int;
+      default = 300;
+      description = ''
+        Unload the model after this many seconds without a request (it held
+        about 6 GB of RAM around the clock). The next request loads it again,
+        which adds some seconds to it. Health checks do not count as requests.
+        -1 keeps it loaded.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -61,6 +72,7 @@ in
         threads = 6;
         # One request at a time: the CPU is the limit, a queue is fairer
         parallel = 1;
+        sleep-idle-seconds = cfg.idleSleepSeconds;
         # Qwen's recommended sampling for instruct use
         temp = 0.7;
         top-p = 0.8;

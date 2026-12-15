@@ -27,12 +27,18 @@ State (2FA devices, sessions) is kept in `/var/lib/authelia-main/db.sqlite3`.
 | `credits` | forward-auth, except from podman's networks (`10.88.0.0/14`): Open WebUI calls it as a tool |
 | `paperless` | paperless logs in through Authelia itself (OIDC); the app and API use paperless tokens |
 | `paperless-gpt` | forward-auth (it has no login of its own) |
+| `health` | forward-auth; Grafana then signs in the Authelia user by itself (`auth.proxy`), with no second login ([jupiter-health.md](jupiter-health.md)) |
 | `gateway` | no forward-auth: agentgateway checks its own key ([jupiter-gateway.md](jupiter-gateway.md)) |
 | `auth` | the portal itself |
 
 **New hosts are protected by default**: `services.reverse-proxy.hosts.<name>`
 asks Authelia unless it sets `forwardAuth.enable = false`. For machine
 clients, list the first path segment in `forwardAuth.bypassPaths`.
+
+After a login nginx passes the user on to the upstream as `Remote-User`,
+`Remote-Groups`, `Remote-Name` and `Remote-Email` (always overwritten, so a
+client cannot send its own; emptied on bypass paths). An app that can trust a
+proxy header, like Grafana, needs no login of its own.
 
 ## 1. First setup (once)
 

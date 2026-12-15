@@ -166,6 +166,8 @@ in
   services.health-hub = {
     enable = true;
     url = "https://health.${config.services.reverse-proxy.domain}";
+    # No second login: Grafana takes the user from Authelia (the proxy host below)
+    proxyLogin = true;
   };
 
   # One login for all of the above at https://auth.jupiter.vezzalini.org:

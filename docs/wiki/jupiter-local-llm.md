@@ -13,7 +13,10 @@ OpenRouter; pick `local/qwen3-vl-4b` there when a conversation is private.
 
 Tier 1 of [adding-software.md](adding-software.md): nixpkgs' `services.llama-cpp`.
 It runs at `Nice=10` with at most 6 GB of RAM, one request at a time, so the chat,
-n8n and Whisper keep their CPU. Expect roughly half a minute to a couple of minutes
+n8n and Whisper keep their CPU. The model is not kept in memory: after 5 minutes
+without a request (`services.local-llm.idleSleepSeconds`, llama-server's
+`--sleep-idle-seconds`) it is unloaded, and the next request loads it again, which
+adds some seconds to that request. The home page's health check does not wake it. Expect roughly half a minute to a couple of minutes
 to file a long document, and a few seconds to tidy a dictated sentence.
 
 - Logs: `journalctl -u llama-cpp`

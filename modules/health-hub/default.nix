@@ -145,6 +145,17 @@ in
       description = "Public URL of Grafana (behind the reverse proxy).";
     };
 
+    proxyLogin = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Sign in whoever the reverse proxy authenticated (its Remote-User header,
+        set by modules/reverse-proxy after an Authelia login), as an admin, with
+        no second Grafana login. Only turn it on when the proxy host has
+        forwardAuth enabled. The admin password keeps working as a fallback.
+      '';
+    };
+
     grafanaPort = lib.mkOption {
       type = lib.types.port;
       default = 3010;
@@ -377,6 +388,26 @@ in
           check_for_plugin_updates = false;
         };
         users.allow_sign_up = false;
+      }
+      // lib.optionalAttrs cfg.proxyLogin {
+        # One login: Authelia. Grafana listens on 127.0.0.1 only, and only that
+        # address (nginx) may assert a user.
+        "auth.proxy" = {
+          enabled = true;
+          header_name = "Remote-User";
+          header_property = "username";
+          headers = "Name:Remote-Name Email:Remote-Email";
+          auto_sign_up = true;
+          whitelist = "127.0.0.1";
+        };
+        # A single-household instance: whoever passes Authelia runs it. (`//` is
+        # shallow, so allow_sign_up is repeated here.)
+        users = {
+          allow_sign_up = false;
+          auto_assign_org_role = "Admin";
+        };
+      }
+      // {
         dashboards.default_home_dashboard_path = "${dashboards}/cross-check.json";
       };
       provision = {
