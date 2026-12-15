@@ -32,6 +32,16 @@ herdr                                   # jupiter now shows in the sidebar next 
 offers to *install* herdr, something is wrong: the Nix one is on jupiter's PATH
 and the service should already be running; answer No and see §5.
 
+The work Mac is a machine too, from callisto, when both are on the home LAN (the
+Mac is not on the tailnet). Its Remote Login is on and key-only, accepting only
+callisto's key (`modules/openssh`, enabled in `hosts/SWS000135`); the user there
+is `stefanovezzalini`. There is no always-on server on the Mac, so `machine add`
+starts one:
+
+```bash
+herdr machine add stefanovezzalini@SWS000135.local --label SWS000135
+```
+
 One-off attach without saving a machine (jupiter's whole UI in this terminal,
 local keybindings):
 
