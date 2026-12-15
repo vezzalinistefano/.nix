@@ -4,6 +4,8 @@
 #                     (deepseek/deepseek-chat, venice/..., openrouter/...)
 #   /mcp              every MCP server below merged into one
 #   /whisper/v1/...   local speech-to-text (modules/whisper-server)
+# The admin UI (config, request log, playground) is on 127.0.0.1:adminPort; the
+# host publishes it behind a login. Settings are explained in the wiki page.
 # Clients send `Authorization: Bearer <key>`; the provider keys never leave
 # the host. Tier 2 of docs/wiki/adding-software.md: not in nixpkgs, official
 # image pinned in pins/oci-images.json.
@@ -14,6 +16,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -31,14 +34,63 @@ let
     location = bearer;
     keys = [ { key = ph.${cfg.clientKeySecret}; } ];
   };
+  loopback = port: "127.0.0.1:${toString port}";
+  stateDir = "/var/lib/agentgateway";
   gatewayConfig = {
+    config = {
+      # Only the API is published (by the reverse proxy). Left alone, the stats
+      # and readiness servers listen on every interface.
+      adminAddr = loopback cfg.adminPort;
+      statsAddr = loopback cfg.statsPort;
+      readinessAddr = loopback cfg.readinessPort;
+      # The repo is the truth: the admin UI shows the config, it cannot change it
+      storage.mode = "readOnly";
+    }
+    // lib.optionalAttrs cfg.requestLog.enable {
+      # Request log for the admin UI (who called which model, tokens, timing, cost)
+      database.url = "${stateDir}/agentgateway.db";
+    };
+
     gateways.default = {
       inherit (cfg) port;
       bindAddress = "127.0.0.1";
     };
 
     llm = {
-      policies.apiKey = clientAuth;
+      # /v1/models lists what is configured here. Left on, every provider/*
+      # wildcard is expanded with OpenAI's catalog (75 models that the provider
+      # does not have).
+      discovery = "disabled";
+      policies = {
+        apiKey = clientAuth;
+        # A hung provider cannot hold a request forever; long enough for a CPU model
+        timeout = {
+          requestTimeout = "10m";
+          responseIdleTimeout = "5m";
+        };
+        # Rides out a provider hiccup without the client noticing
+        retry = {
+          attempts = 2;
+          backoff = "1s";
+          codes = [
+            429
+            502
+            503
+            504
+          ];
+        };
+      }
+      // lib.optionalAttrs (cfg.requestsPerMinute != null) {
+        # Stops a runaway agent loop from burning credits
+        localRateLimit = [
+          {
+            type = "requests";
+            maxTokens = cfg.requestsPerMinute;
+            tokensPerFill = cfg.requestsPerMinute;
+            fillInterval = "60s";
+          }
+        ];
+      };
       models = map (p: {
         name = "${p.name}/*";
         provider = "openAI";
@@ -53,6 +105,12 @@ let
   // lib.optionalAttrs (cfg.mcpServers != [ ]) {
     mcp = {
       policies.apiKey = clientAuth;
+      # One server being down must not take the others' tools with it
+      failureMode = "failOpen";
+      # Stable tool names (<server>_<tool>), whatever the set of servers
+      prefixMode = "always";
+      # nginx in front closes a stream that is silent for 60 s
+      sseKeepAlive = "30s";
       targets = map (
         s:
         {
@@ -79,8 +137,17 @@ let
     routes = map (r: {
       matches = [ { path.pathPrefix = r.pathPrefix; } ];
       backends = [ { host = r.upstream; } ];
-      policies.apiKey = clientAuth;
+      policies = {
+        apiKey = clientAuth;
+        # Bounds a local model call (a Whisper transcription)
+        timeout.requestTimeout = "5m";
+      };
     }) cfg.routes;
+  }
+  // lib.optionalAttrs cfg.requestLog.enable {
+    # Usage and cost only: prompts and answers are not stored (private documents
+    # and health data pass through here)
+    frontendPolicies.accessLog.database.llm = "metadata";
   };
 in
 {
@@ -91,6 +158,43 @@ in
       type = lib.types.port;
       default = 3100;
       description = "Port on 127.0.0.1 (the reverse proxy publishes it).";
+    };
+
+    adminPort = lib.mkOption {
+      type = lib.types.port;
+      default = 15000;
+      description = "Admin UI on 127.0.0.1 (/ui); publish it only behind a login.";
+    };
+
+    statsPort = lib.mkOption {
+      type = lib.types.port;
+      default = 15020;
+      description = "Prometheus metrics on 127.0.0.1 (/metrics).";
+    };
+
+    readinessPort = lib.mkOption {
+      type = lib.types.port;
+      default = 15021;
+      description = "Readiness probe on 127.0.0.1 (/healthz/ready).";
+    };
+
+    requestLog.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Keep a request log (model, tokens, timing, cost; never prompts or
+        answers) in a SQLite file under /var/lib/agentgateway, shown in the
+        admin UI.
+      '';
+    };
+
+    requestsPerMinute = lib.mkOption {
+      type = lib.types.nullOr lib.types.ints.positive;
+      default = 120;
+      description = ''
+        LLM requests per minute over all clients, as a guard against a runaway
+        agent loop (requests beyond it get 429). null removes the limit.
+      '';
     };
 
     image = lib.mkOption {
@@ -211,13 +315,49 @@ in
     virtualisation.oci-containers.backend = "podman";
     virtualisation.oci-containers.containers.agentgateway = {
       inherit (cfg) image;
-      volumes = [ "${config.sops.templates."agentgateway.yaml".path}:/config.yaml:ro" ];
+      volumes = [
+        "${config.sops.templates."agentgateway.yaml".path}:/config.yaml:ro"
+      ]
+      ++ lib.optional cfg.requestLog.enable "${stateDir}:${stateDir}";
+      environmentFiles = [ "${stateDir}/session.env" ];
       cmd = [
         "-f"
         "/config.yaml"
       ];
       # Reaches whisper, n8n and credits on 127.0.0.1; listens on 127.0.0.1 only
-      extraOptions = [ "--network=host" ];
+      extraOptions = [
+        "--network=host"
+        # Non-root image, ports above 1024: it needs no capability at all
+        "--cap-drop=ALL"
+        "--security-opt=no-new-privileges"
+      ];
+    };
+
+    # State owned by the container's user: the request log database and the
+    # session key
+    systemd.tmpfiles.rules = [ "d ${stateDir} 0700 agentgateway agentgateway -" ];
+
+    # MCP session IDs are encrypted with this key. Made once on the host, so it
+    # is in no repo and survives restarts (a new key would drop open sessions).
+    systemd.services.agentgateway-session-key = {
+      description = "Create agentgateway's session key";
+      wantedBy = [ "podman-agentgateway.service" ];
+      before = [ "podman-agentgateway.service" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = "agentgateway";
+        UMask = "0077";
+      };
+      script = ''
+        f=${stateDir}/session.env
+        [ -s "$f" ] || printf 'SESSION_KEY=%s\n' "$(${pkgs.openssl}/bin/openssl rand -hex 32)" > "$f"
+      '';
+    };
+    systemd.services.podman-agentgateway = {
+      requires = [ "agentgateway-session-key.service" ];
+      after = [ "agentgateway-session-key.service" ];
     };
   };
 }

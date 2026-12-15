@@ -29,6 +29,7 @@ State (2FA devices, sessions) is kept in `/var/lib/authelia-main/db.sqlite3`.
 | `paperless-gpt` | forward-auth (it has no login of its own) |
 | `health` | forward-auth; Grafana then signs in the Authelia user by itself (`auth.proxy`), with no second login ([jupiter-health.md](jupiter-health.md)) |
 | `gateway` | no forward-auth: agentgateway checks its own key ([jupiter-gateway.md](jupiter-gateway.md)) |
+| `gateway-ui` | forward-auth: agentgateway's admin UI has no login of its own and shows the provider keys |
 | `auth` | the portal itself |
 
 **New hosts are protected by default**: `services.reverse-proxy.hosts.<name>`

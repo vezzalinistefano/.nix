@@ -135,10 +135,12 @@ in
           }
           {
             Gateway = {
-              href = "https://agentgateway.dev/docs";
-              # Machine endpoint: the tile links its docs, the URL is the API
+              # The tile opens the admin UI; the API is a machine endpoint, named in
+              # the description (which is what the assertion below looks for)
+              href = site "gateway-ui";
               description = "gateway.${domain}: LLMs, MCP, Whisper behind one key";
               icon = "mdi-api";
+              siteMonitor = "${local config.services.agentgateway.readinessPort}/healthz/ready";
             };
           }
           {

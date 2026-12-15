@@ -115,6 +115,9 @@ in
       upstream = "http://127.0.0.1:${toString config.services.agentgateway.port}";
       forwardAuth.enable = false;
     };
+    # agentgateway's admin UI (config, request log, playground): Authelia only.
+    # It shows the provider keys' config, so never turn forwardAuth off here.
+    hosts.gateway-ui.upstream = "http://127.0.0.1:${toString config.services.agentgateway.adminPort}";
     # paperless logs in through Authelia itself (OIDC); its mobile app and the
     # API use paperless tokens
     hosts.paperless = {
