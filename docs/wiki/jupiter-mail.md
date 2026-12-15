@@ -2,7 +2,12 @@
 
 A mail server for the house only. jupiter's services send notifications to
 `sv@jupiter.vezzalini.org`, starting with Authelia's one-time codes
-([jupiter-auth.md](jupiter-auth.md)). You read it in Mail on the Macs and the phone.
+([jupiter-auth.md](jupiter-auth.md)).
+
+**To read it, open https://webmail.jupiter.vezzalini.org** in any browser, phone
+included. Log in as `sv` with the mailbox password (§1). It works on the LAN, or
+anywhere over Tailscale. The webmail has its own login, not Authelia, so the codes
+that fix a broken Authelia stay readable.
 Nothing goes through Google, nothing leaves jupiter and nothing comes in from the
 internet:
 
@@ -22,17 +27,23 @@ internet:
 | `services.home-mail`: maddy (nixpkgs, tier 1), mailboxes `<name>@jupiter.vezzalini.org` | `modules/home-mail/default.nix` |
 | Mailbox password | sops secret `home-mail-<name>-password` in `secrets/jupiter.yaml` |
 | Certificate | `/var/lib/acme/jupiter.vezzalini.org`; maddy reloads on renewal |
+| Webmail: Roundcube (nixpkgs, tier 1) at `webmail.jupiter.vezzalini.org`, local PostgreSQL | `services.home-mail.webmail` |
 | Authelia → mail | `services.authelia-sso.smtp`: `smtp://127.0.0.1:25`, STARTTLS checked against `mail.jupiter.vezzalini.org` |
 
-## 1. Add the mailbox to Mail (once per device)
+## 1. The mailbox password
 
-Get the password on a machine that can decrypt the secrets:
+Webmail and Mail apps both log in with it. Get it on a machine that can decrypt
+the secrets, and keep it in your password manager:
 
 ```bash
 sops -d --extract '["home-mail-sv-password"]' secrets/jupiter.yaml
 ```
 
-Then add an account by hand (on macOS/iOS: *Add Account → Other → Mail account*):
+### Optional: in Mail instead of the browser
+
+Mail apps can't find the settings by themselves for a home-only domain. On
+macOS/iOS, choose *Add Account → Other → Mail account*; when it fails, enter the
+servers by hand, IMAP:
 
 | Field | Value |
 | --- | --- |

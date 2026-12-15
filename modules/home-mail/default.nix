@@ -9,7 +9,11 @@
 # - Reading: IMAPS on port 993 at mail.<domain>, with the reverse proxy's
 #   wildcard certificate. Password: the sops secret home-mail-<name>-password.
 #
-# maddy is in nixpkgs and cached (tier 1). docs/wiki/jupiter-mail.md
+# - Webmail: Roundcube at webmail.<domain>, for any browser (phone included).
+#   Its own login (the mailbox password), not Authelia: the codes that fix a
+#   broken Authelia must stay readable.
+#
+# maddy and Roundcube are in nixpkgs and cached (tier 1). docs/wiki/jupiter-mail.md
 {
   config,
   lib,
@@ -43,6 +47,17 @@ in
       default = [ ];
       example = [ "sv" ];
       description = "Mailboxes <name>@<domain>; each logs in with the secret home-mail-<name>-password.";
+    };
+
+    webmail = {
+      enable = lib.mkEnableOption "Roundcube webmail at webmail.<domain>" // {
+        default = true;
+      };
+      hostName = lib.mkOption {
+        type = lib.types.str;
+        default = "webmail.${cfg.domain}";
+        defaultText = lib.literalExpression ''"webmail.''${domain}"'';
+      };
     };
 
     smtpPort = lib.mkOption {
@@ -127,5 +142,30 @@ in
     };
 
     networking.firewall.allowedTCPPorts = [ 993 ];
+
+    # On jupiter the mail name is jupiter itself, so local clients (Authelia,
+    # Roundcube) check the real certificate over loopback
+    networking.hosts."127.0.0.1" = [ cfg.hostname ];
+
+    services.roundcube = lib.mkIf cfg.webmail.enable {
+      enable = true;
+      inherit (cfg.webmail) hostName;
+      extraConfig = ''
+        $config['imap_host'] = 'ssl://${cfg.hostname}:993';
+        // Sending works to the house mailboxes only (see the SMTP endpoint)
+        $config['smtp_host'] = 'tls://${cfg.hostname}:${toString cfg.smtpPort}';
+        $config['smtp_user'] = "";
+        $config['smtp_pass'] = "";
+        // Log in as "sv": Roundcube adds the domain
+        $config['username_domain'] = '${cfg.domain}';
+        $config['mail_domain'] = '${cfg.domain}';
+        $config['product_name'] = 'Home mail';
+      '';
+    };
+    # The reverse proxy's wildcard certificate, not a certificate of its own
+    services.nginx.virtualHosts.${cfg.webmail.hostName} = lib.mkIf cfg.webmail.enable {
+      enableACME = false;
+      useACMEHost = cfg.domain;
+    };
   };
 }
