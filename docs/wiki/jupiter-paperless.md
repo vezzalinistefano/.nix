@@ -9,10 +9,18 @@ jupiter: medical receipts and the like never leave it.
 | --- | --- |
 | `services.paperless-stack`: paperless-ngx, Tika/Gotenberg, nightly export, paperless-gpt | `modules/paperless/default.nix` |
 | Filing model `local/qwen3-vl-4b` | [jupiter-local-llm.md](jupiter-local-llm.md), through [jupiter-gateway.md](jupiter-gateway.md) |
-| paperless-gpt image, tag + digest | `pins/oci-images.json` (`paperless-gpt`) |
+| paperless-ngx and paperless-gpt images, tag + digest | `pins/oci-images.json` (`paperless-ngx`, `paperless-gpt`) |
 | Login: Authelia (OIDC) for paperless; Authelia forward-auth for paperless-gpt | [jupiter-auth.md](jupiter-auth.md) |
 
-paperless-ngx is tier 1 (nixpkgs `services.paperless`), paperless-gpt tier 2.
+Both are tier 2: the official images, with podman. paperless-ngx used to come from
+nixpkgs, until a nixpkgs update left it uncached: jupiter then compiled it and ran
+its test suite, which used all the RAM. Tika, Gotenberg and Redis still come from
+nixpkgs (cached). Data stays in `/var/lib/paperless`, owned by uid 315, with the
+same paths as before.
+
+Management commands run inside the container:
+`sudo podman exec -it paperless <command>`, for example `document_exporter`,
+`document_importer` or `createsuperuser`.
 paperless-gpt's UI is `https://paperless-gpt.jupiter.vezzalini.org`: the queue,
 manual review, and the prompts (kept in `/var/lib/paperless-gpt/prompts`).
 
@@ -23,8 +31,8 @@ exporter/importer pair moves everything: documents, tags, correspondents, types,
 custom fields, notes, users, saved views, history.
 
 1. **Same version on both sides.** The importer refuses a different version.
-   Old version: the footer of the old UI. New version: `paperless-manage --version`
-   on jupiter (nixpkgs: 3.5.1). If solaris is older, upgrade it first.
+   Old version: the footer of the old UI. New version: the tag of `paperless-ngx` in
+   `pins/oci-images.json` (3.5.1). If solaris is older, upgrade it first.
 2. On solaris (docker compose, in the directory with its `docker-compose.yml`):
    ```bash
    docker compose exec -T webserver document_exporter ../export --zip --no-progress-bar
@@ -36,7 +44,7 @@ custom fields, notes, users, saved views, history.
    ssh jupiter.local
    sudo install -d -o paperless /var/lib/paperless/import
    sudo unzip /tmp/export-*.zip -d /var/lib/paperless/import && sudo chown -R paperless /var/lib/paperless/import
-   sudo paperless-manage document_importer /var/lib/paperless/import
+   sudo podman exec -it paperless document_importer /var/lib/paperless/import
    ```
 4. Log in with your old paperless user and password, then Profile → **Connect**
    Authelia. From then on use "Authelia" on the login page.
@@ -66,5 +74,5 @@ and only with tags you already have (`CREATE_NEW_TAGS=false`, no tag sprawl).
 ## 4. Day to day
 
 - Nightly full export to `/var/lib/paperless/export` (the importer's format).
-- Logs: `journalctl -u paperless-consumer -u paperless-web -u podman-paperless-gpt`.
+- Logs: `journalctl -u podman-paperless -u podman-paperless-gpt`.
 - A document filed badly: fix it by hand; tune the prompts in paperless-gpt's UI.

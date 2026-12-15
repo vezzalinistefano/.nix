@@ -1,8 +1,10 @@
 # NixOS module: paperless-ngx (scan → OCR → archive) with paperless-gpt
 # filing every new document by itself: title, tags, correspondent, type and
-# date come from an LLM through agentgateway. paperless-ngx is tier 1
-# (nixpkgs' services.paperless, cached); paperless-gpt is tier 2 (official
-# image, pinned in pins/oci-images.json).
+# date come from an LLM through agentgateway. Both are tier 2: official images
+# pinned in pins/oci-images.json. paperless-ngx left nixpkgs (tier 1) when it
+# stopped being cached: building it on jupiter runs its test suite with one
+# worker per core and exhausted the RAM (docs/wiki/adding-software.md).
+# Tika, Gotenberg and Redis stay in nixpkgs (cached).
 #
 #   imports = [ ../../modules/paperless ];
 #   services.paperless-stack = {
@@ -20,9 +22,18 @@
 }:
 let
   cfg = config.services.paperless-stack;
-  pin = (lib.importJSON ../../pins/oci-images.json).paperless-gpt;
+  pins = lib.importJSON ../../pins/oci-images.json;
+  pin = pins.paperless-gpt;
+  ngx = pins.paperless-ngx;
   ph = config.sops.placeholder;
-  local = "http://127.0.0.1:${toString config.services.paperless.port}";
+  local = "http://127.0.0.1:${toString cfg.port}";
+  # The same paths the nixpkgs module used, so the existing data is picked up
+  dataDir = "/var/lib/paperless";
+  uid = config.ids.uids.paperless;
+  gid = config.ids.gids.paperless;
+  secretKeyFile = "${dataDir}/nixos-paperless-secret-key.env";
+  redisPort = 6382;
+  exportArgs = "--no-progress-bar --no-color --compare-checksums --delete";
 in
 {
   options.services.paperless-stack = {
@@ -32,6 +43,18 @@ in
       type = lib.types.str;
       example = "https://paperless.example.org";
       description = "Public URL of paperless-ngx.";
+    };
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 28981;
+      description = "paperless-ngx's web UI on 127.0.0.1.";
+    };
+
+    image = lib.mkOption {
+      type = lib.types.str;
+      default = "${ngx.image}:${ngx.tag}@${ngx.digest}";
+      defaultText = lib.literalExpression "image:tag@digest from pins/oci-images.json";
     };
 
     oidc = lib.mkOption {
@@ -94,30 +117,102 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    services.paperless = {
+    users.users.paperless = {
+      inherit uid;
+      group = "paperless";
+      isSystemUser = true;
+      home = dataDir;
+    };
+    users.groups.paperless.gid = gid;
+    systemd.tmpfiles.rules = [
+      "d ${dataDir} 0750 paperless paperless -"
+      "d ${dataDir}/media 0750 paperless paperless -"
+      "d ${dataDir}/consume 0770 paperless paperless -"
+      "d ${dataDir}/export 0750 paperless paperless -"
+      "d /var/lib/paperless-gpt/prompts 0750 root root -"
+    ];
+
+    # Office documents (docx, odt, eml) through Tika and Gotenberg; the task
+    # queue in Redis. All three from nixpkgs (cached), on 127.0.0.1
+    services.tika.enable = true;
+    services.gotenberg.enable = true;
+    services.redis.servers.paperless = {
       enable = true;
-      address = "127.0.0.1";
-      # Nightly full export (documents + metadata) to /var/lib/paperless/export:
-      # the format document_importer reads, so it is both backup and migration
-      exporter.enable = true;
-      settings = {
+      bind = "127.0.0.1";
+      port = redisPort;
+    };
+
+    virtualisation.oci-containers.containers.paperless = {
+      inherit (cfg) image;
+      # Host network: reaches Redis, Tika, Gotenberg on 127.0.0.1 and listens
+      # there itself (PAPERLESS_BIND_ADDR), like the nixpkgs service did
+      extraOptions = [ "--network=host" ];
+      volumes = [ "${dataDir}:${dataDir}" ];
+      environment = {
+        # The image drops to its paperless user, remapped to the host's, so the
+        # files keep their owner
+        USERMAP_UID = toString uid;
+        USERMAP_GID = toString gid;
+        PAPERLESS_BIND_ADDR = "127.0.0.1";
+        PAPERLESS_PORT = toString cfg.port;
+        PAPERLESS_DATA_DIR = dataDir;
+        PAPERLESS_MEDIA_ROOT = "${dataDir}/media";
+        PAPERLESS_CONSUMPTION_DIR = "${dataDir}/consume";
+        PAPERLESS_REDIS = "redis://127.0.0.1:${toString redisPort}";
+        PAPERLESS_TIKA_ENABLED = "1";
+        PAPERLESS_TIKA_ENDPOINT = "http://127.0.0.1:${toString config.services.tika.port}";
+        PAPERLESS_TIKA_GOTENBERG_ENDPOINT = "http://127.0.0.1:${toString config.services.gotenberg.port}";
         PAPERLESS_URL = cfg.url;
+        # ita is in the image (eng deu fra ita spa)
         PAPERLESS_OCR_LANGUAGE = "ita+eng";
         PAPERLESS_TIME_ZONE = config.time.timeZone;
-        PAPERLESS_CONSUMER_RECURSIVE = true;
-        PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS = true;
+        PAPERLESS_CONSUMER_RECURSIVE = "true";
+        PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS = "true";
         # Born-digital PDFs keep their text; scans get a text layer
         PAPERLESS_OCR_MODE = "skip";
       }
       // lib.optionalAttrs (cfg.oidc != null) {
         PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
         # Existing accounts are linked from Profile → Connect, never created
-        PAPERLESS_SOCIAL_AUTO_SIGNUP = false;
+        PAPERLESS_SOCIAL_AUTO_SIGNUP = "false";
       };
-      environmentFile = lib.mkIf (cfg.oidc != null) config.sops.templates."paperless.env".path;
+      environmentFiles = [
+        secretKeyFile
+      ]
+      ++ lib.optional (cfg.oidc != null) config.sops.templates."paperless.env".path;
     };
-    # Office documents (docx, odt, eml) through Tika and Gotenberg
-    services.paperless.configureTika = true;
+    systemd.services.podman-paperless = {
+      requires = [ "redis-paperless.service" ];
+      after = [
+        "redis-paperless.service"
+        "tika.service"
+        "gotenberg.service"
+        "systemd-tmpfiles-setup.service"
+      ];
+      wants = [
+        "tika.service"
+        "gotenberg.service"
+      ];
+      # paperless refuses the default secret key; keep the one the nixpkgs
+      # service generated, or make one on a fresh install
+      preStart = lib.mkBefore ''
+        if [ ! -s ${secretKeyFile} ]; then
+          umask 0077
+          printf 'PAPERLESS_SECRET_KEY=%s\n' "$(head -c 48 /dev/urandom | base64 -w0 | tr -d '/+=')" > ${secretKeyFile}
+        fi
+      '';
+    };
+
+    # Nightly full export (documents + metadata) to /var/lib/paperless/export:
+    # the format document_importer reads, so it is both backup and migration
+    systemd.services.paperless-exporter = {
+      description = "paperless-ngx nightly export";
+      requires = [ "podman-paperless.service" ];
+      after = [ "podman-paperless.service" ];
+      serviceConfig.Type = "oneshot";
+      script = "${config.virtualisation.podman.package}/bin/podman exec paperless document_exporter ${dataDir}/export ${exportArgs}";
+      startAt = "01:30";
+    };
 
     sops.secrets = lib.genAttrs (
       [
@@ -128,8 +223,7 @@ in
     ) (_: { });
 
     sops.templates."paperless.env" = lib.mkIf (cfg.oidc != null) {
-      owner = config.services.paperless.user;
-      restartUnits = [ "paperless-web.service" ];
+      restartUnits = [ "podman-paperless.service" ];
       content = "PAPERLESS_SOCIALACCOUNT_PROVIDERS=${
         builtins.toJSON {
           openid_connect = {
@@ -189,13 +283,12 @@ in
       };
       environmentFiles = [ config.sops.templates."paperless-gpt.env".path ];
     };
-    systemd.tmpfiles.rules = [ "d /var/lib/paperless-gpt/prompts 0750 root root -" ];
     systemd.services.podman-paperless-gpt = {
       after = [
-        "paperless-web.service"
+        "podman-paperless.service"
         "podman-agentgateway.service"
       ];
-      wants = [ "paperless-web.service" ];
+      wants = [ "podman-paperless.service" ];
     };
   };
 }
