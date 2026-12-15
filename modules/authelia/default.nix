@@ -118,6 +118,24 @@ in
       );
     };
 
+    session = {
+      inactivity = lib.mkOption {
+        type = lib.types.str;
+        default = "1 day";
+        description = "Logged out after this long without using any jupiter page.";
+      };
+      expiration = lib.mkOption {
+        type = lib.types.str;
+        default = "1 week";
+        description = "Logged out after this long at most (without Remember me).";
+      };
+      rememberMe = lib.mkOption {
+        type = lib.types.str;
+        default = "3 months";
+        description = "Session length when Remember me is ticked at login.";
+      };
+    };
+
     oidcClients = lib.mkOption {
       default = { };
       description = ''
@@ -219,13 +237,20 @@ in
           password_change.disable = true;
         };
 
-        session.cookies = [
-          {
-            inherit (cfg) domain;
-            authelia_url = "https://${portal}";
-            default_redirection_url = "https://${cfg.domain}";
-          }
-        ];
+        # One login per browser for every page under the domain. Sessions live in
+        # Redis, so restarting Authelia (every deploy) does not log anyone out
+        session = {
+          inherit (cfg.session) inactivity expiration;
+          remember_me = cfg.session.rememberMe;
+          redis.host = config.services.redis.servers.authelia.unixSocket;
+          cookies = [
+            {
+              inherit (cfg) domain;
+              authelia_url = "https://${portal}";
+              default_redirection_url = "https://${cfg.domain}";
+            }
+          ];
+        };
 
         # Everything needs password + second factor; per-path exceptions live in
         # the proxy (services.reverse-proxy.hosts.<name>.forwardAuth)
@@ -271,6 +296,21 @@ in
           else
             { filesystem.filename = "${stateDir}/notification.txt"; };
       };
+    };
+
+    services.redis.servers.authelia = {
+      enable = true;
+      port = 0; # unix socket only
+    };
+    users.users.${config.services.authelia.instances.main.user}.extraGroups = [
+      config.services.redis.servers.authelia.group
+    ];
+    systemd.services.authelia-main = {
+      requires = [ "redis-authelia.service" ];
+      after = [ "redis-authelia.service" ];
+      # The Redis socket is reached through the redis-authelia group, which a
+      # private user namespace would not map; the rest of the hardening stays
+      serviceConfig.PrivateUsers = lib.mkForce false;
     };
 
     services.reverse-proxy = {
