@@ -28,7 +28,7 @@ sessions; a new opencode takes over at the next reboot or with
 ## 1. Connecting
 
 Everything below works at home and, through Tailscale, from any network:
-callisto and the phone are on the tailnet
+callisto, the Macs and the phone are on the tailnet
 ([jupiter-remote-access.md](jupiter-remote-access.md)).
 
 The server has a password (`opencode-server-password` in `secrets/jupiter.yaml`,

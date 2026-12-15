@@ -7,6 +7,7 @@
   imports = [
     ./auto-upgrade.nix
     ./homebrew.nix
+    ./tailscale.nix
     ../../modules/skhd
     ../../modules/openssh
     ../../modules/brave/darwin.nix
