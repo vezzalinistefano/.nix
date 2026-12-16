@@ -128,24 +128,35 @@ later ones winning:
 | Source | Covers | Kept current by |
 | --- | --- | --- |
 | agentgateway's built-in catalog | `deepseek`, and 22 others (`anthropic`, `openai`, `mistral`, `groq`, `xai`, ...) | the image: a newer agentgateway brings newer prices |
-| `pins/llm-catalog.json` (`services.agentgateway.modelCatalog`) | `venice`, `openrouter`: every text model with its price | `scripts/update-llm-catalog.py`, run by hand |
+| `/var/lib/llm-catalog/model-catalog.json` on jupiter | `venice`, `openrouter`: every text model with its price | the n8n workflow "LLM catalog", every day at 05:00 |
 | `prices` on a provider in `hosts/jupiter/default.nix` | `local` (zero: free, not unknown) | by hand |
 
 The same catalog is what `/v1/models` lists, so a model missing from it still
 works but is not in the chat's model picker and its requests have no cost.
-Run the script when a new model is missing or a price changed, then commit,
-push and `nsync jupiter`:
 
-```bash
-scripts/update-llm-catalog.py           # rewrite pins/llm-catalog.json now
-scripts/update-llm-catalog.py --check   # exit 1 if it would change
-```
+**Daily refresh.** The live file is rewritten by the n8n workflow "LLM catalog"
+(Schedule 05:00 → OpenRouter models → Venice models → Build catalog → write
+file). n8n sees the directory as `/home/node/.n8n-files/llm-catalog`
+(`services.n8n-container.fileDirs`), agentgateway mounts it read-only and
+reloads the file within a second of a change, no restart. Both providers
+publish models and prices without a key, so the workflow has no credentials.
 
-Both providers publish models and prices without a key
-(`openrouter.ai/api/v1/models`, `api.venice.ai/api/v1/models`). agentgateway
-refuses the **whole** file for one price with more than 6 decimals (the script
-rounds) and then runs on the built-in catalog alone: after a deploy,
-`journalctl -u podman-agentgateway | grep catalog` must be empty.
+The workflow is not created by Nix. Once, after the deploy: n8n → Workflows →
+*Import from file* → `modules/agentgateway/llm-catalog.n8n.json`, then
+**Publish** (a draft's schedule never fires). "Run now" in the editor refreshes
+at once.
+
+`pins/llm-catalog.json` in the repo is the seed: `agentgateway-catalog-seed`
+copies it only when the live file is missing or empty, so a new install has
+prices before the first run. `scripts/update-llm-catalog.py` writes the same
+content into the repo (to refresh the seed; not needed for jupiter).
+
+Safety: the workflow stops without writing when a provider returns fewer than
+20 models. agentgateway refuses the **whole** file for one price with more
+than 6 decimals (workflow and script round) and keeps the last good catalog;
+after a restart with a bad file it has the built-in catalog only. Check with
+`journalctl -u podman-agentgateway | grep catalog`: the last line must be
+`model catalog loaded`, about 1750 models.
 
 Where to look:
 

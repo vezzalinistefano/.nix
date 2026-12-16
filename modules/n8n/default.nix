@@ -99,6 +99,19 @@ in
       '';
     };
 
+    fileDirs = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        llm-catalog = "/var/lib/llm-catalog";
+      };
+      description = ''
+        Host directories workflows may read and write, each mounted as
+        /home/node/.n8n-files/<name> (the only place n8n lets its file nodes
+        touch). The directory must be writable by uid 1000.
+      '';
+    };
+
     extraNetworks = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -179,7 +192,10 @@ in
           inherit (cfg) image;
           # Localhost only: podman's mappings bypass the firewall; nginx publishes it
           ports = [ "127.0.0.1:${toString cfg.port}:5678" ];
-          volumes = [ "${stateDir}:/home/node/.n8n" ];
+          volumes = [
+            "${stateDir}:/home/node/.n8n"
+          ]
+          ++ lib.mapAttrsToList (name: dir: "${dir}:/home/node/.n8n-files/${name}") cfg.fileDirs;
           networks = lib.optional sb.enable network ++ cfg.extraNetworks;
           environment =
             let

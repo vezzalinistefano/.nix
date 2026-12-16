@@ -212,8 +212,10 @@ in
   services.agentgateway = {
     enable = true;
     # Venice's and OpenRouter's models with their prices, so every request has a
-    # cost (refresh: scripts/update-llm-catalog.py). DeepSeek's are built in.
+    # cost. DeepSeek's are built in. This file seeds /var/lib/llm-catalog; the
+    # n8n workflow "LLM catalog" rewrites it there every day (n8n runs as uid 1000).
     modelCatalog = ../../pins/llm-catalog.json;
+    catalogOwner = "1000";
     providers = [
       # On jupiter's CPU: for anything private (documents, dictation)
       {
@@ -295,6 +297,8 @@ in
       model = "deepseek-v4-1-flash";
       keySecret = "venice-api-key";
     };
+    # Where the "LLM catalog" workflow writes agentgateway's models and prices
+    fileDirs.llm-catalog = config.services.agentgateway.catalogDir;
     # Web search for n8n Assistant: the chat's SearXNG, on its network
     extraNetworks = [ "llm-chat" ];
     searxngUrl = "http://searxng:8080";

@@ -118,3 +118,11 @@ A Schedule Trigger only fires once the workflow is **published**: a saved draft
 never runs. Workflows that should report failures set **Error Alert** (Telegram)
 as their error workflow in the workflow settings; it runs for production
 executions only, not manual tests.
+
+**Files.** n8n's file nodes may only touch `/home/node/.n8n-files`. A host
+directory gets there with `services.n8n-container.fileDirs.<name> = "<dir>"`
+(mounted as `/home/node/.n8n-files/<name>`, must be writable by uid 1000).
+Used by the workflow "LLM catalog", which every day at 05:00 writes
+agentgateway's models and prices
+([jupiter-gateway.md](jupiter-gateway.md#4-models-and-prices)); its source is
+`modules/agentgateway/llm-catalog.n8n.json`, imported by hand once.

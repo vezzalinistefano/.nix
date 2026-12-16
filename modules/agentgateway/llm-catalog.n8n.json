@@ -1,0 +1,193 @@
+{
+  "id": "llmCatalogDaily1",
+  "name": "LLM catalog",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 5
+            }
+          ]
+        }
+      },
+      "id": "every-day",
+      "name": "Every day at 05:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "run-now",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://openrouter.ai/api/v1/models",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "openrouter-models",
+      "name": "OpenRouter models",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "https://api.venice.ai/api/v1/models",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "venice-models",
+      "name": "Venice models",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Models and prices of Venice and OpenRouter, in agentgateway's catalog format\n// (USD per million tokens). Same output as scripts/update-llm-catalog.py.\nconst money = (v) => {\n  if (v === null || v === undefined || v === '') return null;\n  const n = Number(v);\n  if (!Number.isFinite(n) || n < 0) return null; // OpenRouter: -1 = \"depends on the model picked\"\n  // agentgateway rejects the whole catalog for a price with more than 6 decimals\n  const s = n.toFixed(6).replace(/\\.?0+$/, '');\n  return s === '' ? '0' : s;\n};\nconst perMillion = (v) => (v === null || v === undefined || v === '' ? null : money(Number(v) * 1e6));\nconst entry = (name, rates, context, output) => {\n  const model = {};\n  if (name) model.name = name;\n  const r = Object.fromEntries(Object.entries(rates).filter(([, v]) => v !== null));\n  if ('input' in r || 'output' in r) model.rates = r;\n  const limits = {};\n  if (context) limits.context = context;\n  if (output) limits.output = output;\n  if (Object.keys(limits).length) model.limits = limits;\n  return model;\n};\nconst sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));\n\nconst openrouter = {};\nfor (const m of $('OpenRouter models').first().json.data ?? []) {\n  const p = m.pricing ?? {};\n  openrouter[m.id] = entry(\n    m.name,\n    {\n      input: perMillion(p.prompt),\n      output: perMillion(p.completion),\n      cacheRead: perMillion(p.input_cache_read),\n      cacheWrite: perMillion(p.input_cache_write),\n      reasoning: perMillion(p.internal_reasoning),\n    },\n    m.context_length,\n    (m.top_provider ?? {}).max_completion_tokens,\n  );\n}\n\nconst venice = {};\nfor (const m of $('Venice models').first().json.data ?? []) {\n  const spec = m.model_spec ?? {};\n  const p = spec.pricing ?? {};\n  const usd = (k) => money((p[k] ?? {}).usd);\n  venice[m.id] = entry(\n    spec.name,\n    { input: usd('input'), output: usd('output'), cacheRead: usd('cache_input') },\n    spec.availableContextTokens ?? m.context_length,\n    spec.maxCompletionTokens,\n  );\n}\n\n// A provider answering with (almost) nothing must not empty the catalog\nconst counts = { openrouter: Object.keys(openrouter).length, venice: Object.keys(venice).length };\nfor (const [name, n] of Object.entries(counts)) {\n  if (n < 20) throw new Error(`${name} returned only ${n} models: keeping the catalog as it is`);\n}\n\nconst catalog = { providers: { openrouter: { models: sorted(openrouter) }, venice: { models: sorted(venice) } } };\nreturn [{ json: { text: JSON.stringify(catalog, null, 1) + '\\n', ...counts } }];\n"
+      },
+      "id": "build",
+      "name": "Build catalog",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {
+          "fileName": "model-catalog.json"
+        }
+      },
+      "id": "to-file",
+      "name": "As a file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/home/node/.n8n-files/llm-catalog/model-catalog.json",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write",
+      "name": "Write for agentgateway",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 05:00": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter models": {
+      "main": [
+        [
+          {
+            "node": "Venice models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Venice models": {
+      "main": [
+        [
+          {
+            "node": "Build catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build catalog": {
+      "main": [
+        [
+          {
+            "node": "As a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "As a file": {
+      "main": [
+        [
+          {
+            "node": "Write for agentgateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

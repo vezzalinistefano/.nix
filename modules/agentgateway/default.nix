@@ -35,6 +35,7 @@ let
     keys = [ { key = ph.${cfg.clientKeySecret}; } ];
   };
   loopback = port: "127.0.0.1:${toString port}";
+  catalogFile = "model-catalog.json";
   # Prices set on a provider here (a local model is free: zero, not unknown)
   inlinePrices = lib.filterAttrs (_: models: models != { }) (
     lib.listToAttrs (
@@ -45,7 +46,7 @@ let
     )
   );
   catalogs =
-    lib.optional (cfg.modelCatalog != null) { file = "/model-catalog.json"; }
+    lib.optional (cfg.modelCatalog != null) { file = "/catalog/${catalogFile}"; }
     ++ lib.optional (inlinePrices != { }) {
       inline.providers = lib.mapAttrs (_: models: { inherit models; }) inlinePrices;
     };
@@ -220,7 +221,23 @@ in
         Extra model catalog (agentgateway's format: providers.<name>.models.<id>
         with rates per million tokens), for providers its built-in catalog does
         not know. pins/llm-catalog.json is made by scripts/update-llm-catalog.py.
+        This file is only the seed: it is copied to catalogDir when nothing is
+        there, and whatever rewrites the copy (an n8n workflow) is picked up by
+        agentgateway within a second, no restart.
       '';
+    };
+
+    catalogDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/llm-catalog";
+      description = "Where the live catalog (model-catalog.json) is kept; agentgateway reads it, read-only.";
+    };
+
+    catalogOwner = lib.mkOption {
+      type = lib.types.str;
+      default = "root";
+      example = "1000";
+      description = "User or uid that may rewrite the live catalog (n8n's container user is 1000).";
     };
 
     requestsPerMinute = lib.mkOption {
@@ -376,7 +393,8 @@ in
         "${config.sops.templates."agentgateway.yaml".path}:/config.yaml:ro"
       ]
       ++ lib.optional cfg.requestLog.enable "${stateDir}:${stateDir}"
-      ++ lib.optional (cfg.modelCatalog != null) "${cfg.modelCatalog}:/model-catalog.json:ro";
+      # The directory, not the file: a rewritten file must stay visible inside
+      ++ lib.optional (cfg.modelCatalog != null) "${cfg.catalogDir}:/catalog:ro";
       environmentFiles = [ "${stateDir}/session.env" ];
       cmd = [
         "-f"
@@ -393,7 +411,29 @@ in
 
     # State owned by the container's user: the request log database and the
     # session key
-    systemd.tmpfiles.rules = [ "d ${stateDir} 0700 agentgateway agentgateway -" ];
+    systemd.tmpfiles.rules = [
+      "d ${stateDir} 0700 agentgateway agentgateway -"
+    ]
+    ++ lib.optional (
+      cfg.modelCatalog != null
+    ) "d ${cfg.catalogDir} 0755 ${cfg.catalogOwner} ${cfg.catalogOwner} -";
+
+    # The live catalog starts as the one in the repo. An empty or missing file
+    # is replaced; a file something keeps fresh is left alone.
+    systemd.services.agentgateway-catalog-seed = lib.mkIf (cfg.modelCatalog != null) {
+      description = "Seed agentgateway's model catalog";
+      wantedBy = [ "podman-agentgateway.service" ];
+      before = [ "podman-agentgateway.service" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        f=${cfg.catalogDir}/${catalogFile}
+        [ -s "$f" ] || install -m 0644 -o ${cfg.catalogOwner} ${cfg.modelCatalog} "$f"
+      '';
+    };
 
     # MCP session IDs are encrypted with this key. Made once on the host, so it
     # is in no repo and survives restarts (a new key would drop open sessions).
