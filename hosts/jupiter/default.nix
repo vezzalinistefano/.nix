@@ -285,6 +285,8 @@ in
   services.n8n-container = {
     enable = true;
     url = "https://n8n.${config.services.reverse-proxy.domain}";
+    # No second login: whoever passed Authelia is n8n's owner (the proxy host above)
+    proxyLogin = true;
     # n8n Assistant's code sandbox (privileged runner, see the module)
     sandbox.enable = true;
     # n8n Assistant's default model: DeepSeek V4.1 Flash on Venice

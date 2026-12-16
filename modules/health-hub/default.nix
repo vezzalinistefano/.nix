@@ -11,7 +11,7 @@
 #   TrainerDay → intervals.icu → [td-bridge, own script] → Garmin Connect
 #   OMRON connect → [omramin, flake input pinned to a commit] → Garmin Connect
 #   Garmin Connect → [garmin-fetch, pinned container] → InfluxDB → Grafana
-#   InfluxDB + intervals.icu → [n8n workflow] → free OpenRouter model → Telegram
+#   InfluxDB + intervals.icu → [n8n workflow] → a model on Venice → Telegram
 #
 # InfluxDB 1.x and Grafana are nixpkgs (tier 1 of docs/wiki/adding-software.md);
 # garmin-fetch is garmin-grafana's image (tier 2, pins/oci-images.json); omramin

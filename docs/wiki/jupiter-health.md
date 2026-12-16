@@ -9,14 +9,14 @@ One place for the data from three services, checked against each other:
 Garmin Connect is the hub: everything is copied there first. jupiter then
 reads it back into InfluxDB, and from there into a Grafana dashboard at
 <https://health.jupiter.vezzalini.org>. At **07:00** a short brief goes to
-Telegram: the numbers, rule-based flags and 2–3 sentences from a free model.
-Running it costs nothing.
+Telegram: the numbers, rule-based flags and 2–3 sentences from a model on
+Venice (a fraction of a cent a day; the rest costs nothing).
 
 ```
 TrainerDay ──(its own upload)──> intervals.icu ──[td-bridge, every 30 min]──> Garmin Connect
 OMRON connect ──[omramin, hourly]─────────────────────────────────────────> Garmin Connect
 Garmin Connect ──[garmin-fetch, always on]──> InfluxDB ──> Grafana (health.jupiter.vezzalini.org)
-InfluxDB + intervals.icu ──[n8n "Health Brief", 07:00]──> openrouter/free ──> Telegram
+InfluxDB + intervals.icu ──[n8n "Health Brief", 07:00]──> Venice ──> Telegram
 ```
 
 Private like every web UI on jupiter (the LAN, or Tailscale:
@@ -91,8 +91,9 @@ Notes on the pieces:
 5. **n8n credentials**: open the "Health Brief" workflow and create:
    - `intervals.icu`: Basic Auth, user `API_KEY`, password = the API key
      (nodes *Rides Yesterday* and *Fitness Today*)
-   - `OpenRouter`: an OpenRouter API key (node *Free OpenRouter Model*). The
-     model `openrouter/free` picks a free model, so the key is never charged.
+   - nothing for the model: node *Coach Model* is an OpenAI Chat Model with the
+     credential `OpenAI account`, which is Venice (the one the Daily Briefing's
+     *Briefing Model* uses), model `deepseek-v4-1-flash`.
 
    Run the workflow once by hand, then publish it.
 6. **Backfill** (optional):
@@ -107,7 +108,7 @@ Notes on the pieces:
 
 n8n workflow **Health Brief**: Schedule 07:00 (Europe/Rome) → *Query InfluxDB*
 (six InfluxQL statements in one request) → *Rides Yesterday* and *Fitness Today*
-(intervals.icu) → *Compute Health Summary* → *Write Coach Note* (free model)
+(intervals.icu) → *Compute Health Summary* → *Write Coach Note* (*Coach Model*, Venice)
 → *Format For Telegram* → Telegram, same chat as the Daily Briefing. On failure
 the *Error Alert* workflow sends a message.
 

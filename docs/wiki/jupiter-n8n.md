@@ -12,6 +12,7 @@ Tailscale: [jupiter-remote-access.md](jupiter-remote-access.md)).
 | Image pin, tracking the `stable` channel | `pins/oci-images.json` → `n8n` |
 | Enabled, public URL | `hosts/jupiter/default.nix` |
 | `n8n.jupiter.vezzalini.org` → `127.0.0.1:5678` | `services.reverse-proxy.hosts.n8n` |
+| No second login after Authelia | `services.n8n-container.proxyLogin`, `modules/n8n/proxy-login.js` |
 | Credential encryption key | `n8n-encryption-key` in `secrets/jupiter.yaml` |
 | Workflows, credentials, executions (SQLite) | `/var/lib/n8n` |
 | n8n Assistant's code sandbox (API + privileged runner) | `services.n8n-container.sandbox` |
@@ -35,6 +36,25 @@ still decrypts them. Never change it on an existing install.
 Open the URL and create the owner account (the first visitor becomes owner, so
 do it right after the deploy). Telemetry, version notifications and the
 onboarding survey are off.
+
+**Login.** Authelia is the only one ([jupiter-auth.md](jupiter-auth.md)). n8n's
+community edition has no OIDC, so `proxyLogin` does it with an n8n external hook
+(`modules/n8n/proxy-login.js`): a request that passed Authelia and has no valid
+n8n session gets one for the instance owner, whoever the Authelia user is (one
+household, as with Grafana). The owner's e-mail and password are only the
+fallback, on n8n's own form.
+
+- nginx proves it is nginx with a secret header, made once by
+  `n8n-proxy-login-key.service` in `/var/lib/n8n-proxy-login` (`n8n.env` for
+  n8n, `nginx.conf` for nginx). Without it any container on n8n's podman
+  networks (the sandbox, the chat's tools) could claim to be the owner.
+- The header is added only on `/`, never on the bypass paths (webhooks, forms,
+  the API, MCP), which keep their own auth.
+- Signing out in n8n signs you in again at once: sign out at Authelia.
+- The hook uses n8n internals (checked on 3.5.8). **After an n8n update, open
+  the site.** If the login form is back, the hook did not attach:
+  `journalctl -u podman-n8n | grep proxy-login` says why, and the password
+  still works meanwhile.
 
 Webhooks get `https://n8n.jupiter.vezzalini.org/webhook/...` URLs: reachable on
 the LAN and the tailnet only. A service on the internet calling a webhook needs a tunnel or a
@@ -78,6 +98,7 @@ journalctl -u podman-n8n-sandbox-runner -e
 
 ```bash
 systemctl status podman-n8n          # on jupiter; the health check flags it if failed
+journalctl -u podman-n8n | grep proxy-login   # "enabled", then one line per sign-in
 journalctl -u podman-n8n -e
 ```
 

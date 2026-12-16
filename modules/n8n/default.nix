@@ -14,6 +14,10 @@
 # n8n-sandbox). The runner is privileged Docker-in-Docker, as upstream ships it
 # outside Kubernetes: code escaping it is root on the host, so it is capped and
 # never published.
+#
+# `proxyLogin` removes n8n's own login behind the reverse proxy: whoever passed
+# Authelia is signed in as the instance owner (proxy-login.js, an n8n external
+# hook). nginx proves it is nginx with a secret header, made once on the host.
 # See docs/wiki/jupiter-n8n.md.
 {
   config,
@@ -46,6 +50,10 @@ let
   runnerName = "sandbox-runner-1";
   # Read-only TLS files, as upstream's compose file mounts them
   tlsMount = "${tlsVolume}:/tls:ro";
+
+  # proxyLogin: the nginx virtual host is the host name of `url`
+  vhost = builtins.elemAt (builtins.match "https?://([^/:]+).*" cfg.url) 0;
+  proxyLoginDir = "/var/lib/n8n-proxy-login";
 in
 {
   options.services.n8n-container = {
@@ -77,6 +85,18 @@ in
       default = "${pin.image}:${pin.tag}@${pin.digest}";
       defaultText = lib.literalExpression "image:tag@digest from pins/oci-images.json";
       description = "Container image; always a fixed tag and digest, never `latest`.";
+    };
+
+    proxyLogin = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        No second login: sign in whoever the reverse proxy authenticated (its
+        Remote-User header, set by modules/reverse-proxy after an Authelia
+        login) as the instance owner. Only for a proxy host with forwardAuth
+        enabled. n8n's own login form stays as the fallback, e.g. when a new
+        n8n version moves what the hook relies on (proxy-login.js).
+      '';
     };
 
     extraNetworks = lib.mkOption {
@@ -213,6 +233,63 @@ in
           restartUnits = [ "podman-n8n.service" ];
         };
       }
+
+      (lib.mkIf cfg.proxyLogin {
+        assertions = [
+          {
+            assertion = config.services.nginx.virtualHosts ? ${vhost};
+            message = "services.n8n-container.proxyLogin needs the nginx virtual host ${vhost} (services.reverse-proxy.hosts, with forwardAuth).";
+          }
+        ];
+
+        virtualisation.oci-containers.containers.n8n = {
+          volumes = [ "${./proxy-login.js}:/hooks/proxy-login.js:ro" ];
+          environment.EXTERNAL_HOOK_FILES = "/hooks/proxy-login.js";
+          # N8N_PROXY_LOGIN_SECRET
+          environmentFiles = [ "${proxyLoginDir}/n8n.env" ];
+        };
+
+        # The secret nginx adds and the hook checks: made once, kept in
+        # ${proxyLoginDir}. Delete both files and restart this unit, n8n and
+        # nginx to rotate.
+        systemd.services.n8n-proxy-login-key = {
+          description = "generate the secret shared by nginx and n8n's proxy login";
+          wantedBy = [ "multi-user.target" ];
+          path = [ pkgs.openssl ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            umask 077
+            mkdir -p ${proxyLoginDir}
+            cd ${proxyLoginDir}
+            if [ ! -s n8n.env ] || [ ! -s nginx.conf ]; then
+              secret=$(openssl rand -hex 32)
+              printf 'N8N_PROXY_LOGIN_SECRET=%s\n' "$secret" > n8n.env
+              printf 'proxy_set_header X-Proxy-Login-Secret "%s";\n' "$secret" > nginx.conf
+            fi
+            # nginx reads its half; the directory and n8n.env stay root's
+            chown root:${config.services.nginx.group} . nginx.conf
+            chmod 0750 .
+            chmod 0640 nginx.conf
+          '';
+        };
+        systemd.services."podman-n8n" = {
+          requires = [ "n8n-proxy-login-key.service" ];
+          after = [ "n8n-proxy-login-key.service" ];
+        };
+        systemd.services.nginx = {
+          wants = [ "n8n-proxy-login-key.service" ];
+          after = [ "n8n-proxy-login-key.service" ];
+        };
+
+        # Only on "/", where forward-auth runs; the bypass paths never get it.
+        # A glob, so a missing file is no nginx error (n8n then shows its login).
+        services.nginx.virtualHosts.${vhost}.locations."/".extraConfig = ''
+          include ${proxyLoginDir}/nginx*.conf;
+        '';
+      })
 
       (lib.mkIf sb.enable {
         # The API: n8n calls it at http://sandbox-api:8080; it hands work to the runner

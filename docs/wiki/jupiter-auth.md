@@ -22,7 +22,7 @@ State (2FA devices, sessions) is kept in `/var/lib/authelia-main/db.sqlite3`.
 | --- | --- |
 | `jupiter.vezzalini.org` (home page) | forward-auth |
 | `chat` | Open WebUI logs in through Authelia (OIDC); no forward-auth |
-| `n8n` | forward-auth, except `webhook*`, `form*`, `api/v1` (API key), `mcp-server` (token) |
+| `n8n` | forward-auth, except `webhook*`, `form*`, `api/v1` (API key), `mcp-server` (token); n8n then signs in its owner by itself (`proxyLogin`), with no second login ([jupiter-n8n.md](jupiter-n8n.md)) |
 | `code` | forward-auth; requests with an `Authorization` header (`opencode --server` with `OPENCODE_PASSWORD`) go straight to opencode, which checks the password |
 | `credits` | forward-auth, except from podman's networks (`10.88.0.0/14`): Open WebUI calls it as a tool |
 | `paperless` | paperless logs in through Authelia itself (OIDC); the app and API use paperless tokens |
@@ -39,7 +39,9 @@ clients, list the first path segment in `forwardAuth.bypassPaths`.
 After a login nginx passes the user on to the upstream as `Remote-User`,
 `Remote-Groups`, `Remote-Name` and `Remote-Email` (always overwritten, so a
 client cannot send its own; emptied on bypass paths). An app that can trust a
-proxy header, like Grafana, needs no login of its own.
+proxy header, like Grafana, needs no login of its own. Grafana listens on
+127.0.0.1 only; n8n is also reachable by other containers, so there nginx adds
+a secret header as well.
 
 ## 1. First setup (once)
 
