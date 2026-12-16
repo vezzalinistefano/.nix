@@ -51,7 +51,7 @@ or 2. It checks:
 | Journal errors this boot | any not in the known-noise list | | `journalctl -p err -b` |
 | sshd rejected logins (7 days) | ≥ 20 | | [§5.5](#55-ssh-noise) |
 | herdr server (user service) | | not running | [jupiter-herdr.md §5](jupiter-herdr.md#5-troubleshooting) |
-| opencode server (user service) | | not running | [jupiter-opencode.md §3](jupiter-opencode.md#3-maintenance) |
+| opencode server (user service) | | not running | [jupiter-opencode.md §4](jupiter-opencode.md#4-maintenance) |
 | Tailscale | connected but route not served | not connected | [jupiter-remote-access.md §3](jupiter-remote-access.md#3-troubleshooting) |
 
 Known noise, filtered out by the script: `dbus-broker` "Ignoring duplicate name"

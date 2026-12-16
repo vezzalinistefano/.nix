@@ -2,15 +2,18 @@
 
 jupiter runs opencode as an always-on server: sessions keep going with nobody
 attached, the opencode CLI on jupiter (for example in a herdr pane) uses it, and
-its web UI is at **<https://code.jupiter.vezzalini.org>**. Provider keys
-(DeepSeek, Venice, OpenRouter) come from sops, like on callisto.
+its web UI is at **<https://code.jupiter.vezzalini.org>**. Its only provider is
+jupiter's agentgateway ([jupiter-gateway.md](jupiter-gateway.md)): models are
+`jupiter/<provider>/<model>` and every request is in the gateway's log with its
+cost.
 
 ## 0. How it is built
 
 | Piece | Where |
 | --- | --- |
 | `opencode serve --service` on `127.0.0.1:4096`, systemd **user** service `opencode` | `modules/opencode-server/default.nix` |
-| The `opencode` wrapper that loads the API keys from `/run/secrets` | `modules/opencode/default.nix` |
+| The `opencode` wrapper: loads the gateway key from `/run/secrets` and points opencode at the generated provider config (`OPENCODE_CONFIG`) | `modules/opencode/default.nix` |
+| Gateway as the only provider, default model | `programs.opencode-agent.gateway` in `hosts/jupiter/default.nix` |
 | Imported on headless hosts | `home/server/default.nix` |
 | Server password (sops → env file) | `hosts/jupiter/default.nix` (`sops.templates."opencode-server.env"`) |
 | `opencode-jupiter`, the client on callisto | `modules/opencode-jupiter/default.nix` |
@@ -82,7 +85,34 @@ jupiter, and the agent reads, edits and runs commands there. A client
 - jupiter's home is **not backed up** (the restic backup is callisto's):
   unpushed work exists only there.
 
-## 3. Maintenance
+## 3. Models and the gateway
+
+opencode has one provider, `jupiter`, which is agentgateway on
+`127.0.0.1:3100`. The DeepSeek, Venice and OpenRouter keys are no longer given
+to opencode; the gateway holds them. The default model (also used for titles)
+is `jupiter/venice/deepseek-v4-1-flash-1017-uncensored`; `/models` lists the
+rest.
+
+- **The model list is built into the config**, from `pins/llm-catalog.json`
+  plus the `extraModels` in `hosts/jupiter/default.nix` (DeepSeek's and the
+  local model): opencode wants its custom provider's models written down. It
+  is therefore the repo's copy, not the daily one on jupiter. A model missing
+  from `/models` still works through the gateway; to list it, run
+  `scripts/update-llm-catalog.py`, commit, push, `nsync jupiter`.
+- **The provider settings apply when opencode starts**, and the service is
+  never restarted by an upgrade: after a change here,
+  `systemctl --user restart opencode` on jupiter when no session is running.
+- **Cost**: opencode shows its own estimate from the same prices; the gateway's
+  request log (<https://gateway-ui.jupiter.vezzalini.org>) is the record.
+- The config uses opencode's `provider` / `enabled_providers` keys, which
+  opencode 2.5 still reads but marks as deprecated in favour of `providers` and
+  `policies`. If a later opencode drops them, `/models` shows no `jupiter`
+  provider: that is the place to look.
+- callisto's own `opencode` has the gateway as one provider next to the direct
+  keys (`gateway.only` is off there: a laptop leaves the house);
+  `opencode-jupiter` uses jupiter's server, so it is behind the gateway anyway.
+
+## 4. Maintenance
 
 ```bash
 systemctl --user status opencode        # on jupiter; the health check flags it if stopped

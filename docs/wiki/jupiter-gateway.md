@@ -204,6 +204,7 @@ claude mcp add --transport http jupiter https://gateway.jupiter.vezzalini.org/mc
 Any OpenAI-compatible client works with base URL
 `https://gateway.jupiter.vezzalini.org/v1` and the key. Already using it: the
 chat, for every model and for its microphone ([jupiter-chat.md](jupiter-chat.md)),
+opencode on jupiter, as its only provider ([jupiter-opencode.md](jupiter-opencode.md)),
 and dictation ([jupiter-dictation.md](jupiter-dictation.md)).
 
 ## 7. Next steps, not done

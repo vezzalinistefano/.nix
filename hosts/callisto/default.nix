@@ -287,4 +287,8 @@
   environment.variables.EDITOR = "nvim";
 
   system.stateVersion = "26.05";
+
+  # opencode: jupiter's gateway as a provider (logged there with its cost). Not
+  # the only one: away from home without Tailscale the direct keys still work.
+  home-manager.users.${username}.programs.opencode-agent.gateway.enable = true;
 }

@@ -196,7 +196,9 @@ declares three, owned by `sv`:
 
 Set one from the Mac with `scripts/set-secret.sh callisto openrouter-api-key`, then commit and
 `nrs callisto`. A key that was never set is simply absent and opencode starts without that
-provider; pick the model inside it with `/models`.
+provider; pick the model inside it with `/models`. callisto also has jupiter's gateway as a
+provider (`jupiter/<provider>/<model>`, key `agentgateway-client-key`), which logs each request
+with its cost ([jupiter-opencode.md](jupiter-opencode.md#3-models-and-the-gateway)).
 
 ## 5. Manual steps after the install
 

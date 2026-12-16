@@ -22,7 +22,7 @@ terminal, `opencode` on jupiter (in a herdr pane, see
 | Keys the containers share among themselves, generated on jupiter | `/var/lib/llm-chat-keys` (unit `llm-chat-keys`), not in sops |
 | Enabled, with the provider list (URL + secret name) | `services.llm-chat` in `hosts/jupiter/default.nix` |
 | API keys + session key | `secrets/jupiter.yaml`, rendered into the env file by the module |
-| opencode with the same keys | `modules/opencode`, imported by `home/server` |
+| opencode, also behind the gateway | `modules/opencode`, imported by `home/server` ([jupiter-opencode.md](jupiter-opencode.md)) |
 
 Open WebUI has **one provider: agentgateway**
 (`https://gateway.jupiter.vezzalini.org/v1`, [jupiter-gateway.md](jupiter-gateway.md)).

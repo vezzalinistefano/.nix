@@ -57,8 +57,26 @@ in
       content = "OPENCODE_PASSWORD=${config.sops.placeholder."opencode-server-password"}\n";
     };
   };
-  home-manager.users.${username}.services.opencode-server.environmentFile =
-    config.sops.templates."opencode-server.env".path;
+  home-manager.users.${username} = {
+    services.opencode-server.environmentFile = config.sops.templates."opencode-server.env".path;
+    # opencode's only provider is the gateway, straight on localhost: every
+    # request is logged there with its cost (docs/wiki/jupiter-gateway.md)
+    programs.opencode-agent.gateway = {
+      enable = true;
+      only = true;
+      url = "http://127.0.0.1:${toString config.services.agentgateway.port}/v1";
+      model = "venice/deepseek-v4-1-flash-1017-uncensored";
+      # Not in pins/llm-catalog.json: DeepSeek's come with agentgateway, the local one is ours
+      extraModels = {
+        "deepseek/deepseek-flash".name = "DeepSeek V4.1 Flash";
+        "deepseek/deepseek-v4-pro".name = "DeepSeek V4 Pro";
+        "local/qwen3-vl-4b".name = "Qwen3 VL 4B (jupiter, private)";
+      };
+    };
+  };
+  # The gateway's client key, for opencode above (the gateway and the chat get
+  # it through sops templates, whoever owns the file)
+  sops.secrets."agentgateway-client-key".owner = username;
 
   # HTTPS for every web UI: <name>.jupiter.vezzalini.org, nginx + one wildcard
   # Let's Encrypt certificate via Cloudflare DNS-01, all declared here
