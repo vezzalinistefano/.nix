@@ -2,6 +2,7 @@
 _: {
   imports = [
     ../../modules/argocd
+    ../../modules/auth0-cli
     ../../modules/fleetctl
     ../../modules/git/work.nix
     ../../modules/glab
