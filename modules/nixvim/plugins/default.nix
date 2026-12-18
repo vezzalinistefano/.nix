@@ -1,4 +1,4 @@
-_:
+{ inputs, pkgs, ... }:
 let
   luaDisableBackground = ''
     vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
@@ -22,6 +22,19 @@ in
 
   programs = {
     nixvim = {
+      extraPlugins = [
+        (pkgs.vimUtils.buildVimPlugin {
+          name = "modus-nvim";
+          src = inputs.modus-nvim;
+        })
+      ];
+
+      # Modus (WCAG AAA): vivendi-tinted by default; :Modus <variant> or :Modus toggle to switch
+      extraConfigLuaPre = ''
+        require("modus").setup({ transparent = true })
+      '';
+      colorscheme = "modus-vivendi-tinted";
+
       extraConfigLua = luaDisableBackground;
 
       colorschemes = {
@@ -32,7 +45,7 @@ in
           enable = false;
         };
         gruvbox = {
-          enable = true;
+          enable = false;
           settings = {
             transparent_mode = true;
           };

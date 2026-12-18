@@ -8,11 +8,12 @@
     ./homebrew.nix
     ./tailscale.nix
     ../../modules/skhd
+    ../../modules/launcher/darwin.nix
     ../../modules/openssh
     ../../modules/brave/darwin.nix
     ../../modules/ghostty/darwin.nix
     ../../modules/dbeaver/darwin.nix
-    ../../modules/raycast/darwin.nix
+    ../../modules/rectangle/darwin.nix
     ../../modules/signal/darwin.nix
     ../../modules/sioyek/darwin.nix
     ../../modules/slack/darwin.nix
@@ -70,9 +71,10 @@
     reattach = true;
   };
 
-  # macOS has one scroll setting for mouse and trackpad. Keep it off (trackpad scrolls "normally")
-  # and let LinearMouse (modules/linearmouse) reverse the mouse only.
-  system.defaults.NSGlobalDomain."com.apple.swipescrolldirection" = false;
+  # macOS has one scroll setting for mouse and trackpad. Keep natural scrolling on for the
+  # trackpad and let LinearMouse (modules/linearmouse) reverse the mouse only, so the wheel
+  # scrolls the traditional way.
+  system.defaults.NSGlobalDomain."com.apple.swipescrolldirection" = true;
 
   # Keep Italian - Pro and add U.S. International - PC (dead keys: ' + e = é, ` + a = à, " + u = ü).
   # Switch layouts with Ctrl+Space or the menu bar; takes effect after logging out and in.

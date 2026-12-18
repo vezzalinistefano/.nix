@@ -9,7 +9,7 @@ in
         enable = true;
         mockDevIcons = true;
         modules.icons = {
-          # Letters instead of Nerd Font glyphs: the font (Aporetic) has none
+          # Letters instead of Nerd Font glyphs: the fonts (JetBrains Mono, Inter) have none
           style = "ascii";
 
           default = { };

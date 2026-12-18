@@ -145,7 +145,7 @@ With no `#<HOSTNAME>` given, `darwin-rebuild` picks the flake output matching th
 
 ## 6b. Choosing nix or Homebrew per app
 
-GUI apps such as Spotify, Brave, Slack and Raycast can come from nixpkgs or from a Homebrew cask. The default is in `modules/<app>/app.nix`. Override it for this machine in `hosts/<HOSTNAME>/default.nix`, for example `apps.spotify.source = "nix";`, then `drs`. See [managing-apps.md](managing-apps.md) for the patterns, including casks from third-party taps.
+GUI apps such as Spotify, Brave and Slack can come from nixpkgs or from a Homebrew cask. The default is in `modules/<app>/app.nix`. Override it for this machine in `hosts/<HOSTNAME>/default.nix`, for example `apps.spotify.source = "nix";`, then `drs`. If the company MDM already installs an app on this Mac (Slack on SWS000135), set its source to `"external"` so no second copy is installed. See [managing-apps.md](managing-apps.md) for the patterns, including casks from third-party taps.
 
 ## 7. Manual post-install steps
 
@@ -156,9 +156,9 @@ Things nix cannot do for you:
 - **Remote Login (sshd)** is enabled by `modules/openssh`, key-only. Keys are read only from `users.users.<name>.openssh.authorizedKeys.keys` in that module, never from `~/.ssh/authorized_keys`. Add the public keys of the machines that should log in here, then `drs`. The list is empty today, so nobody can log in.
 - **GPG**: import or generate your key (`gpg --import` / `gpg --full-generate-key`). Signing and sops/age secrets need it.
 - **age / sops**: copy your age key to the new Mac (for example `~/.config/sops/age/keys.txt`) from a safe channel. No secrets are stored in the repo.
-- **GUI apps**: log in to Slack, Spotify, Obsidian, Brave, Telegram and so on. Raycast, Alacritty and Ghostty settings are managed by their modules where configured.
+- **GUI apps**: log in to Slack, Spotify, Obsidian, Brave, Telegram and so on. Alacritty and Ghostty settings are managed by their modules where configured.
 - **Cloud CLIs**: `gcloud auth login`, `glab auth login`, `gh auth login`, `kubectl` contexts.
-- **Spotlight/Launchpad**: apps installed through home-manager end up under `~/Applications/Home Manager Apps` or `/Applications/Nix Apps`. Raycast indexes them, Spotlight may need a moment.
+- **Spotlight/Launchpad**: apps installed through home-manager end up under `~/Applications/Home Manager Apps` or `/Applications/Nix Apps`. The launcher on Cmd+Space lists them at once ([mac-launcher.md](mac-launcher.md)), Spotlight may need a moment.
 
 ## 8. Verify
 

@@ -1,6 +1,8 @@
 # Builds the two halves of an app that can be installed either by nix or by Homebrew.
 # The switch is the darwin option `apps.<name>.source`; override it per host with
-#   apps.<name>.source = "nix" | "homebrew";
+#   apps.<name>.source = "nix" | "homebrew" | "external";
+# "external" installs nothing: something else (the company MDM) puts the app in /Applications,
+# and a second copy with the same bundle ID breaks its macOS notifications.
 #
 # `home`   -> home-manager module, installs the nixpkgs package when source == "nix"
 # `darwin` -> nix-darwin module, declares the option and adds the cask when source == "homebrew"
@@ -18,9 +20,10 @@
         type = lib.types.enum [
           "nix"
           "homebrew"
+          "external"
         ];
         inherit default;
-        description = "Where ${name} is installed from.";
+        description = "Where ${name} is installed from; \"external\" means not by this flake (e.g. the company MDM).";
       };
 
       config = lib.mkIf (config.apps.${name}.source == "homebrew") {

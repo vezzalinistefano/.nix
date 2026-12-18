@@ -5,15 +5,17 @@
     ../../modules/brave
     ../../modules/dbeaver
     ../../modules/dictate
+    ../../modules/launcher
     ../../modules/antigravity-cli
     ../../modules/linearmouse
     ../../modules/pam-reattach
     ../../modules/update-reminder
     ../../modules/pinentry-mac
-    ../../modules/raycast
+    ../../modules/rectangle
     ../../modules/signal
     ../../modules/sioyek
     ../../modules/spotify
+    ../../modules/spotifast/theme.nix
     ../../modules/telegram-desktop
     ../../modules/terminal-notifier
     ../../modules/thunderbird

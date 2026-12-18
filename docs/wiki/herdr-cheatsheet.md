@@ -47,7 +47,10 @@ one workspace per task and one git worktree per branch under
 ## Agents
 
 The sidebar sorts agents by attention: blocked first, then done, then working.
-`×` blocked, `✓` done, `◐` working, `○` idle.
+`×` blocked, `✓` done, `◐` working, `○` idle. Each agent takes two lines (three for Claude):
+state glyph, agent and state in words (blocked red, done green), what Claude is doing, then
+workspace and tab. Spaces show branch and ahead/behind. The tab row is at the bottom, hidden
+while there is one tab, with zoom, host and clock on the right. Splits have no frame, like tmux.
 
 | Keys | Action |
 | --- | --- |

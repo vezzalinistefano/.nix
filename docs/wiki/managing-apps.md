@@ -9,7 +9,7 @@ The general rule for any new package or service (native, pinned container or pin
 | Situation | Pattern | Example | Where |
 | --- | --- | --- | --- |
 | CLI tool in nixpkgs | home-manager package or module | `ripgrep`, `lazygit` | `home/common/default.nix` or `modules/<tool>/default.nix` |
-| GUI app in nixpkgs **and** as a Homebrew cask | switchable app (nix or Homebrew per host) | spotify, brave, slack, raycast, sioyek, signal | `modules/<app>/{app,default,darwin}.nix` |
+| GUI app in nixpkgs **and** as a Homebrew cask | switchable app (nix or Homebrew per host) | spotify, brave, slack, sioyek, signal | `modules/<app>/{app,default,darwin}.nix` |
 | GUI app only as a cask in the main Homebrew tap | cask in `homebrew.nix`, config in a module if needed | `linearmouse`, `claude` | `hosts/common/homebrew.nix` (+ `modules/linearmouse`) |
 | Same, but the app deserves its own notes or may get configuration later | small darwin module declaring the cask | Wispr Flow | `modules/wispr-flow/darwin.nix` |
 | GUI app only in a **third-party tap** | small darwin module declaring tap + cask | Spotifast (`crmne/tap`) | `modules/spotifast/darwin.nix` |
@@ -29,8 +29,10 @@ Each folder holds:
 All three come from `modules/lib/mk-switchable-app.nix`. Override per host in `hosts/<HOSTNAME>/default.nix`:
 
 ```nix
-apps.spotify.source = "nix";   # or "homebrew"
+apps.spotify.source = "nix";   # or "homebrew" or "external"
 ```
+
+`"external"` installs nothing: use it when something outside this flake already puts the app in `/Applications`. On SWS000135 the company MDM (Fleet) installs and updates Slack, so `apps.slack.source = "external"` there. Two copies of an app share one bundle ID, and macOS then drops its notification banners.
 
 To add one: copy an existing folder, edit `app.nix`, import `darwin.nix` in `hosts/common/default.nix` and `default.nix` in `home/darwin/default.nix`, `git add` the folder, then `drb`.
 
@@ -67,6 +69,7 @@ On Linux there is no cask, so `modules/spotifast/default.nix` builds that same f
 
 - Native Rust Spotify client, no browser engine. Playback needs Spotify **Premium**.
 - First launch: create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) with redirect URI `http://127.0.0.1:8989/login` and **Web API** ticked, then paste the Client ID into Spotifast.
+- Theme: Modus (`modules/spotifast/modus-*.json`, same palettes as stylix). On the Macs `drs` copies them into `~/Library/Application Support/me.paolino.spotifast/themes/` and selects Vivendi in `settings.json` if the app is closed; Spotifast has a single custom-theme slot, so Operandi is picked in Settings.
 - It is installed next to the regular `spotify` app, not instead of it. It appears as a Spotify Connect device named **Spotifast**.
 
 ### Wispr Flow notes

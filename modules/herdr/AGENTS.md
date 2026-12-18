@@ -24,10 +24,11 @@ redesign anything. Read the repo-root `AGENTS.md` first; this file adds to it.
   to over SSH (`modules/herdr-server`, `docs/wiki/jupiter-herdr.md`). Anything you
   change must make sense locally and over `--remote`.
 - **Look.** Modus Vivendi is used everywhere else (Modus Operandi with callisto's
-  `light` specialisation), with AAA contrast and Aporetic Sans Mono. There are **no
-  Nerd Font glyphs**: the bar, tmux, starship and Neovim use plain text
-  (`docs/wiki/theming.md`). herdr is the odd one out: it is still on `kanagawa`
-  and uses `status_indicators = "symbols"`.
+  `light` specialisation), with AAA contrast and JetBrains Mono. There are **no
+  Nerd Font glyphs** in the bar, tmux, starship and Neovim (plain text,
+  `docs/wiki/theming.md`); the one exception is herdr's `tab_bar_right`, which uses
+  a few glyphs from the symbols-only fallback font. herdr has explicit Modus colours
+  (every token set in `config.toml`) and `status_indicators = "symbols"`.
 - **Taste.** Ste wants concise configs with comments that explain *why* and point at
   the tmux or nvim equivalent. Write plain English and keep the wording consistent.
   Change what is worth changing and nothing else.
@@ -37,7 +38,7 @@ redesign anything. Read the repo-root `AGENTS.md` first; this file adds to it.
 1. The theme: does herdr 0.9.5 have a custom or base16 theme, or a built-in close to
    Modus? If it can be driven from stylix (`config.lib.stylix.colors`), prefer that,
    so the light specialisation follows along.
-2. Status indicators and sidebar: text instead of glyphs if Aporetic does not have
+2. Status indicators and sidebar: text instead of glyphs if JetBrains Mono does not have
    them. Blocked and done agents should stand out.
 3. Missing keys that a tmux user would reach for (zoom, last pane or tab, rename
    workspace, close stale workspaces), without breaking the existing ones.

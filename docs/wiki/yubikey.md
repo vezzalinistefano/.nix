@@ -104,6 +104,19 @@ ssh-keygen -K             # on a new machine: writes the files back from the plu
 
 Both `.pub` files go to GitHub and, for SSH into the hosts, to `authorizedKeys` in the repo (public, safe to commit). macOS's own `/usr/bin/ssh` has no FIDO support; the Nix one does.
 
+## 4b. sudo with a touch on the Macs
+
+`modules/yubikey/darwin.nix` puts `pam_u2f` first in `/etc/pam.d/sudo_local`: with a registered key plugged in, sudo prints "Please touch the device" and a touch is enough. With no key plugged in it goes straight on to Touch ID, then the password, so a lost key never locks sudo.
+
+Register each key once per Mac (plug one, run, swap, run again):
+
+```bash
+yk-sudo-enroll            # asks for sudo (Touch ID) and a touch of the key
+sudo -k; sudo true        # test in a new terminal
+```
+
+The registrations live in `/etc/u2f_mappings`, owned by root and not in the repo: a file in the home directory would let any program running as the user add a key of its own. The origin is fixed to `pam://<hostName>`, so the file is per Mac. To remove a key, edit that file with sudo.
+
 ## 5. Later, optional
 
 - **sudo with a touch on callisto**: `security.pam.u2f`; register both keys (`pamu2fcfg`) or a lost key locks you out of sudo.

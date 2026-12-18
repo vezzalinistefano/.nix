@@ -15,7 +15,7 @@ let
   dark = config.stylix.polarity == "dark";
 in
 {
-  # The font family comes from stylix (Aporetic Sans Mono); Alacritty only sets a larger size.
+  # The font family comes from stylix (JetBrains Mono); Alacritty only sets a larger size.
   programs.alacritty = {
     enable = true;
     settings = {

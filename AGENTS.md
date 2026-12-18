@@ -34,6 +34,7 @@ This is Stefano Vezzalini's personal nix-darwin configuration managing macOS sys
 │   ├── alacritty/               # Terminal emulator (default; Super+Return / Cmd+Alt+Return)
 │   ├── ghostty/                 # Alternative terminal, still installed
 │   ├── skhd/                    # Global hotkeys (yabai/ is present but off)
+│   ├── launcher/                # The Macs' launcher: Sol (Homebrew cask) and the Cmd+Space change
 │   └── [other tools]
 ├── dev-shells/                  # Development environment flakes
 ├── flakes/                      # Standalone tool flakes
@@ -63,7 +64,7 @@ Core packages installed:
 - **Development:** go, python3, nodejs tools, kubernetes tools
 - **Cloud/DevOps:** google-cloud-sdk, kubectl, helm, terraform (tenv), ansible
 - **Security:** sops, age, gpg
-- **Productivity:** slack, spotify, raycast, obsidian
+- **Productivity:** slack, spotify, obsidian
 - **Terminal:** claude-code, ast-grep, fzf, gh, lazygit, ripgrep
 
 ## Module System
@@ -91,6 +92,7 @@ Core packages installed:
 - **Tmux**: Terminal multiplexer with touch ID support
 - **VSCode**: Basic configuration
 - **Direnv**: Automatic environment loading
+- **Launcher (Macs)**: no Raycast; Sol (Homebrew cask) on Cmd+Space, and Rectangle for window keys (`modules/launcher`, `modules/rectangle`; `docs/wiki/mac-launcher.md`)
 
 ## Development Environments
 
@@ -118,11 +120,12 @@ echo "use flake" > .envrc && direnv allow
   is WCAG AAA (7:1); `scripts/check-aaa-contrast.py` verifies it and `checks.contrast` gates CI
 - See `docs/wiki/theming.md` for the palettes, checks, the light/dark switch and the wallpaper rotation
 - Font stack:
-  - Monospace: Aporetic Sans Mono
-  - Sans-serif: Aporetic Sans
-  - Serif: Aporetic Serif
-  - All from `pkgs.aporetic` (free, OFL). No Nerd Fonts: the bar, tmux, starship
-    (plain-text-symbols preset) and Neovim use text, not glyphs
+  - Monospace: JetBrains Mono (`pkgs.jetbrains-mono`)
+  - Sans-serif: Inter (`pkgs.inter`)
+  - Serif: IBM Plex Serif (`pkgs.ibm-plex`)
+  - All free (OFL). No patched Nerd Font family: the bar, tmux, starship
+    (plain-text-symbols preset) and Neovim use text, not glyphs. Only herdr's status
+    area uses a few glyphs, from `nerd-fonts.symbols-only` (fallback font, `modules/stylix`)
 - Terminal opacity: 90%
 - Nixvim theming disabled (uses custom gruvbox)
 
@@ -188,7 +191,7 @@ Every time the user asks to install a package, tool or service, follow `docs/wik
 Never `latest`, `main` or any moving reference for tiers 2 and 3. `.github/workflows/update-pins.yml` (`scripts/check-pins.py`) proposes newer versions as one PR per pin; nixpkgs moves with the weekly flake.lock PR.
 
 ## Switchable apps (nix or Homebrew)
-GUI apps with a nixpkgs package and a Homebrew cask (spotify, brave, dbeaver, raycast, sioyek, slack, telegram-desktop, thunderbird, utm) can be installed from either. Each folder holds `app.nix` (name, package, cask, default), `default.nix` (home-manager half) and `darwin.nix` (adds the cask), all built by `modules/lib/mk-switchable-app.nix`. Switch per host in `hosts/<HOSTNAME>/default.nix`:
+GUI apps with a nixpkgs package and a Homebrew cask (spotify, brave, dbeaver, sioyek, slack, telegram-desktop, thunderbird, utm) can be installed from either. Each folder holds `app.nix` (name, package, cask, default), `default.nix` (home-manager half) and `darwin.nix` (adds the cask), all built by `modules/lib/mk-switchable-app.nix`. Switch per host in `hosts/<HOSTNAME>/default.nix`:
 ```nix
 apps.spotify.source = "nix";   # or "homebrew" or "external"
 ```

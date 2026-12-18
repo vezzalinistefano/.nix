@@ -79,6 +79,13 @@
       flake = false;
     };
 
+    # Modus themes (WCAG AAA) for Neovim, my own port (modus-operandi/vivendi + variants).
+    # Loaded by modules/nixvim/plugins/default.nix. Not a flake: plain plugin source.
+    modus-nvim = {
+      url = "github:vezzalinistefano/modus.nvim/v0.1.0";
+      flake = false;
+    };
+
     # Synaptics 06cb:009a fingerprint reader (callisto): libfprint has no driver for it.
     # Ships python-validity/open-fprintd and a TOD driver fork. nixpkgs is followed so the
     # TOD driver is built against the same libfprint the system loads it into.

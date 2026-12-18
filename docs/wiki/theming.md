@@ -138,22 +138,30 @@ text drawn over art, and the light variant looks wrong against dark art.
 
 ## Fonts
 
-One family everywhere: [Aporetic](https://github.com/protesilaos/aporetic), Protesilaos
-Stavrou's Iosevka build made to go with Modus. It's free (SIL OFL) and in nixpkgs
-(`pkgs.aporetic`).
+JetBrains Mono for code, Inter for the UI, IBM Plex Serif for serif. All free (SIL OFL) and in
+nixpkgs. They replaced Aporetic (an Iosevka build), which was too narrow and tall.
 
 | stylix slot | Family | Size |
 | --- | --- | --- |
-| monospace (terminals, editor) | Aporetic Sans Mono | 12 pt (Alacritty 15 pt) |
-| sansSerif (bar, GTK/Qt, fuzzel) | Aporetic Sans | 11 pt (9 pt on macOS) |
-| serif | Aporetic Serif | — |
+| monospace (terminals, editor) | JetBrains Mono | 12 pt (Alacritty 15 pt) |
+| sansSerif (bar, GTK/Qt, fuzzel) | Inter | 11 pt (9 pt on macOS) |
+| serif | IBM Plex Serif | — |
 | emoji | Noto Color Emoji / Apple Color Emoji | — |
 
-Notifications (mako) use Aporetic Sans at 13 pt. Aporetic has no Nerd Font glyphs and nothing
+Notifications (mako) use Inter at 13 pt. None of these fonts has Nerd Font glyphs and nothing
 depends on them: waybar and tmux use text labels, starship loads its `plain-text-symbols`
 preset, Neovim's lualine shows `E W I H` and `LSP:`, and `mini.icons` is set to
-its `ascii` style (`modules/nixvim/plugins/mini.nix`). If a tool ever needs icons again, add `nerd-fonts.symbols-only` as a fallback
-font rather than switching to a patched family.
+its `ascii` style (`modules/nixvim/plugins/mini.nix`). The one exception is herdr's status area (`tab_bar_right`), which uses a few
+glyphs: `modules/stylix` installs `nerd-fonts.symbols-only` as a fallback font (glyphs only, no letters),
+and terminals pick it up on their own. Any other tool that needs icons should use the same font
+rather than a patched family.
+
+**herdr** sets every Modus token explicitly in `modules/herdr/config.toml` (backgrounds `#000000`,
+text `#d4d4d4`, accent `#79a8ff`; Operandi in `[theme.custom.light]`), so it looks the same in any
+terminal. **Spotifast** (a cask, outside stylix) gets `modules/spotifast/modus-vivendi.json` and
+`modus-operandi.json` in its themes folder; on the Macs `modules/spotifast/theme.nix` also selects
+Vivendi in `settings.json` (only while the app is closed; Spotifast has one custom-theme slot, so
+Operandi is picked by hand in Settings).
 
 ## Waybar
 

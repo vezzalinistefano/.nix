@@ -5,6 +5,7 @@
         lualine = {
           enable = true;
           settings = {
+            options.theme = "modus";
             sections = {
               lualine_a = [
                 "mode"

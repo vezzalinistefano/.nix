@@ -275,7 +275,9 @@
   };
 
   fonts.packages = with pkgs; [
-    aporetic
+    jetbrains-mono
+    inter
+    ibm-plex
     noto-fonts
     noto-fonts-color-emoji
   ];

@@ -8,7 +8,7 @@
   ...
 }:
 let
-  inherit (pkgs.stdenv) isDarwin;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
   title = "Nix: remember to update";
   body =
     if isDarwin then

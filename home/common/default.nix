@@ -7,7 +7,7 @@
 # ../darwin, ../linux and ../work; flake.nix picks the set for each host.
 {
   # Home-manager evaluates its own nixpkgs here, so the host setting does not reach it
-  # (raycast and the other unfree apps are installed from this module).
+  # (slack and the other unfree apps are installed from this module).
   nixpkgs.config.allowUnfree = true;
   imports = [
     inputs.nixvim.homeModules.nixvim

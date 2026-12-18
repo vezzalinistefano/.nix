@@ -262,6 +262,23 @@
         "type": "github"
       }
     },
+    "modus-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797516358,
+        "narHash": "sha256-p9BMyTTh90pMrOzB6OyW1AHAT/dhNQEFBZlhNGq/zXE=",
+        "owner": "vezzalinistefano",
+        "repo": "modus.nvim",
+        "rev": "cf701e382970a7969756191ddc9fdcbb7998cc49",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vezzalinistefano",
+        "ref": "v0.1.0",
+        "repo": "modus.nvim",
+        "type": "github"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -405,6 +422,7 @@
         "fingerprint-sensor": "fingerprint-sensor",
         "herdr": "herdr",
         "home-manager": "home-manager",
+        "modus-nvim": "modus-nvim",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",
