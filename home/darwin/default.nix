@@ -25,7 +25,11 @@
   ];
 
   # Deploys the NixOS hosts from the Mac (`nrs <host>` in modules/zsh)
-  home.packages = [ pkgs.nixos-rebuild ];
+  home.packages = [
+    pkgs.nixos-rebuild
+    # opencode from nixpkgs (it was a Homebrew formula while 2.2.5 was broken; 2.5.0 builds and is cached)
+    pkgs.opencode
+  ];
 
   home.stateVersion = "26.05";
 }
