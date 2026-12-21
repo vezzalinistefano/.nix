@@ -7,8 +7,8 @@
   },
   "n8n": {
     "image": "docker.io/n8nio/n8n",
-    "tag": "3.5.8",
-    "digest": "sha256:ff6579e7045a8916ea101cc11081ed7a3593d5cab61ad31d07fa48d2e1155f9b",
+    "tag": "3.6.8",
+    "digest": "sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04",
     "track": "stable",
     "usedBy": "modules/n8n"
   },
